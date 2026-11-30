@@ -13,7 +13,6 @@
 		"effect": "^4.1.7"
 	},
 	"devDependencies": {
-		"@effect/platform-node": "^4.1.7",
 		"@effect/vitest": "^4.1.7"
 	}
 }
