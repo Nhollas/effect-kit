@@ -1,0 +1,19 @@
+{
+	"name": "@abstraction-library/http-client",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"effect": "^4.1.7"
+	},
+	"devDependencies": {
+		"@effect/platform-node": "^4.1.7",
+		"@effect/vitest": "^4.1.7"
+	}
+}
