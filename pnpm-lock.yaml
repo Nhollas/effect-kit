@@ -4,6 +4,15 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@effect/vitest':
+      specifier: ^4.1.7
+      version: 4.1.7
+    effect:
+      specifier: ^4.1.7
+      version: 4.1.7
+
 importers:
 
   .:
@@ -24,14 +33,34 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(msw@3.0.8(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)))(vite@8.4.0(@types/node@26.6.11))
 
-  packages/http-client:
+  packages/github:
     dependencies:
       effect:
-        specifier: ^4.1.7
+        specifier: 'catalog:'
         version: 4.1.7
     devDependencies:
       '@effect/vitest':
-        specifier: ^4.1.7
+        specifier: 'catalog:'
+        version: 4.1.7(effect@4.1.7)(vitest@5.1.2(@types/node@26.6.11)(msw@3.0.8(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)))(vite@8.4.0(@types/node@26.6.11)))
+
+  packages/gitlab:
+    dependencies:
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.7
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.1.7(effect@4.1.7)(vitest@5.1.2(@types/node@26.6.11)(msw@3.0.8(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)))(vite@8.4.0(@types/node@26.6.11)))
+
+  packages/jira:
+    dependencies:
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.7
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
         version: 4.1.7(effect@4.1.7)(vitest@5.1.2(@types/node@26.6.11)(msw@3.0.8(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)))(vite@8.4.0(@types/node@26.6.11)))
 
 packages:

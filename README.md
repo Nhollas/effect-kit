@@ -4,7 +4,9 @@ Small, tested abstractions built on [Effect](https://effect.website) v4.
 
 | Package | What it is |
 | --- | --- |
-| [`@abstraction-library/http-client`](./packages/http-client) | Base HTTP client: base URL, retries, timeout, error mapping, tracing and metrics |
+| [`@abstraction-library/github`](./packages/github) | GitHub REST client: repos and pull requests |
+| [`@abstraction-library/gitlab`](./packages/gitlab) | GitLab REST client: projects and merge requests, self-hosted or gitlab.com |
+| [`@abstraction-library/jira`](./packages/jira) | Jira REST client: issues, JQL search and status transitions |
 
 ## Scripts
 

@@ -1,5 +1,5 @@
 {
-	"name": "@abstraction-library/http-client",
+	"name": "@abstraction-library/gitlab",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -10,9 +10,9 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"effect": "^4.1.7"
+		"effect": "catalog:"
 	},
 	"devDependencies": {
-		"@effect/vitest": "^4.1.7"
+		"@effect/vitest": "catalog:"
 	}
 }

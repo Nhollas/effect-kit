@@ -1,2 +1,6 @@
 packages:
   - "packages/*"
+
+catalog:
+  effect: ^4.1.7
+  "@effect/vitest": ^4.1.7

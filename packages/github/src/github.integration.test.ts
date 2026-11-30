@@ -1,13 +1,18 @@
+import { isDeepStrictEqual } from "node:util";
 import { describe, expect, layer } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { HttpResponse, http } from "msw";
-import { server } from "../../test-support/msw.ts";
-import { GITHUB_API, makeGitHubClient } from "./github-client.ts";
+import { server } from "../test-support/msw.ts";
+import { GITHUB_API, GitHub } from "./github.ts";
 
 const REPO = "test-owner/test-repo";
 
-layer(FetchHttpClient.layer)("GitHub client", (it) => {
+const TestLayer = GitHub.layer({ token: Redacted.make("test-token") }).pipe(
+	Layer.provide(FetchHttpClient.layer),
+);
+
+layer(TestLayer)("GitHub", (it) => {
 	describe("getRepo", () => {
 		it.effect("returns the repo's default branch", () =>
 			Effect.gen(function* () {
@@ -17,7 +22,7 @@ layer(FetchHttpClient.layer)("GitHub client", (it) => {
 					),
 				);
 
-				const github = yield* makeGitHubClient({ token: "test-token" });
+				const github = yield* GitHub;
 				const repo = yield* github.getRepo(REPO);
 
 				expect(repo.default_branch).toBe("develop");
@@ -26,41 +31,28 @@ layer(FetchHttpClient.layer)("GitHub client", (it) => {
 
 		it.effect("sends the token and GitHub API headers", () =>
 			Effect.gen(function* () {
-				let headers: Headers | undefined;
 				server.use(
 					http.get(`${GITHUB_API}/repos/${REPO}`, ({ request }) => {
-						headers = request.headers;
+						const headers = request.headers;
+						if (
+							headers.get("authorization") !== "Bearer test-token" ||
+							headers.get("accept") !== "application/vnd.github+json" ||
+							headers.get("x-github-api-version") !== "2022-11-28"
+						) {
+							return new HttpResponse(null, { status: 401 });
+						}
 						return HttpResponse.json({ default_branch: "main" });
 					}),
 				);
 
-				const github = yield* makeGitHubClient({ token: "test-token" });
-				yield* github.getRepo(REPO);
+				const github = yield* GitHub;
+				const repo = yield* github.getRepo(REPO);
 
-				expect(headers?.get("authorization")).toBe("Bearer test-token");
-				expect(headers?.get("accept")).toBe("application/vnd.github+json");
-				expect(headers?.get("x-github-api-version")).toBe("2022-11-28");
+				expect(repo.default_branch).toBe("main");
 			}),
 		);
 
-		it.effect(
-			"fails with HttpParseError when the default branch is empty",
-			() =>
-				Effect.gen(function* () {
-					server.use(
-						http.get(`${GITHUB_API}/repos/${REPO}`, () =>
-							HttpResponse.json({ default_branch: "" }),
-						),
-					);
-
-					const github = yield* makeGitHubClient({ token: "test-token" });
-					const error = yield* github.getRepo(REPO).pipe(Effect.flip);
-
-					expect(error._tag).toBe("HttpParseError");
-				}),
-		);
-
-		it.effect("fails with HttpServiceError when the repo does not exist", () =>
+		it.effect("fails with RepoNotFound on 404", () =>
 			Effect.gen(function* () {
 				server.use(
 					http.get(`${GITHUB_API}/repos/${REPO}`, () =>
@@ -68,15 +60,46 @@ layer(FetchHttpClient.layer)("GitHub client", (it) => {
 					),
 				);
 
-				const github = yield* makeGitHubClient({ token: "test-token" });
+				const github = yield* GitHub;
 				const error = yield* github.getRepo(REPO).pipe(Effect.flip);
 
-				expect(error).toMatchObject({ _tag: "HttpServiceError", status: 404 });
+				expect(error).toMatchObject({ _tag: "RepoNotFound", repo: REPO });
+			}),
+		);
+
+		it.effect("fails with GitHubError when the body does not decode", () =>
+			Effect.gen(function* () {
+				server.use(
+					http.get(`${GITHUB_API}/repos/${REPO}`, () =>
+						HttpResponse.json({ default_branch: "" }),
+					),
+				);
+
+				const github = yield* GitHub;
+				const error = yield* github.getRepo(REPO).pipe(Effect.flip);
+
+				expect(error._tag).toBe("GitHubError");
+			}),
+		);
+
+		it.effect("fails with GitHubError on an unhandled status", () =>
+			Effect.gen(function* () {
+				server.use(
+					http.get(
+						`${GITHUB_API}/repos/${REPO}`,
+						() => new HttpResponse(null, { status: 401 }),
+					),
+				);
+
+				const github = yield* GitHub;
+				const error = yield* github.getRepo(REPO).pipe(Effect.flip);
+
+				expect(error._tag).toBe("GitHubError");
 			}),
 		);
 	});
 
-	describe("listPullRequests", () => {
+	describe("listOpenPullRequests", () => {
 		it.effect("asks for open PRs matching head and base", () =>
 			Effect.gen(function* () {
 				server.use(
@@ -95,8 +118,8 @@ layer(FetchHttpClient.layer)("GitHub client", (it) => {
 					}),
 				);
 
-				const github = yield* makeGitHubClient({ token: "test-token" });
-				const pulls = yield* github.listPullRequests(REPO, {
+				const github = yield* GitHub;
+				const pulls = yield* github.listOpenPullRequests(REPO, {
 					head: "test-owner:agent/issue-1",
 					base: "main",
 				});
@@ -117,12 +140,13 @@ layer(FetchHttpClient.layer)("GitHub client", (it) => {
 					head: "agent/issue-1",
 					base: "main",
 				};
-				let received: unknown;
 				server.use(
 					http.post(
 						`${GITHUB_API}/repos/${REPO}/pulls`,
 						async ({ request }) => {
-							received = await request.json();
+							if (!isDeepStrictEqual(await request.json(), params)) {
+								return new HttpResponse(null, { status: 400 });
+							}
 							return HttpResponse.json(
 								{ number: 5, html_url: `https://github.com/${REPO}/pull/5` },
 								{ status: 201 },
@@ -131,10 +155,9 @@ layer(FetchHttpClient.layer)("GitHub client", (it) => {
 					),
 				);
 
-				const github = yield* makeGitHubClient({ token: "test-token" });
+				const github = yield* GitHub;
 				const pr = yield* github.createPullRequest(REPO, params);
 
-				expect(received).toEqual(params);
 				expect(pr).toEqual({
 					number: 5,
 					html_url: `https://github.com/${REPO}/pull/5`,
