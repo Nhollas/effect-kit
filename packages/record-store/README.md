@@ -1,4 +1,4 @@
-# @abstraction-library/record-store
+# @kit/record-store
 
 Records by key that stay correct when the same work arrives twice or at the same time: a redelivered message, a retried webhook, two workers racing. DynamoDB sits behind it. App code depends on `RecordStore<A>`; only the composition root knows about AWS.
 
@@ -15,11 +15,7 @@ It is not a database for listing or searching. It has no queries, secondary inde
 Define the app's store once, with one layer per implementation:
 
 ```ts
-import {
-  dynamoRecordStore,
-  memoryRecordStore,
-  type RecordStore,
-} from "@abstraction-library/record-store";
+import { dynamoRecordStore, memoryRecordStore, type RecordStore } from "@kit/record-store";
 import { Context, Layer, Schema } from "effect";
 
 const Task = Schema.Struct({
@@ -112,6 +108,6 @@ it.effect("ignores a redelivered task", () =>
 [`record-store.suite.ts`](./src/record-store.suite.ts) holds `describeRecordStore`, the behaviour every `RecordStore` must have. It runs against both implementations:
 
 - [`memory-record-store.test.ts`](./src/memory-record-store.test.ts): in memory.
-- [`dynamo-record-store.integration.test.ts`](./src/dynamo-record-store.integration.test.ts): against [AWS Emulator](https://github.com/aws/aws-emulator), started in Docker by [`@abstraction-library/aws-emulator`](../../tools/aws-emulator).
+- [`dynamo-record-store.integration.test.ts`](./src/dynamo-record-store.integration.test.ts): against [AWS Emulator](https://github.com/aws/aws-emulator), started in Docker by [`@kit/aws-emulator`](../../tools/aws-emulator).
 
 The DynamoDB tests need Docker.

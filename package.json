@@ -1,5 +1,5 @@
 {
-  "name": "abstraction-library",
+  "name": "effect-kit",
   "private": true,
   "type": "module",
   "scripts": {

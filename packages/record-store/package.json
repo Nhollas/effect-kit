@@ -1,5 +1,5 @@
 {
-  "name": "@abstraction-library/record-store",
+  "name": "@kit/record-store",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -16,7 +16,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@abstraction-library/aws-emulator": "workspace:*",
-    "@effect/vitest": "catalog:"
+    "@effect/vitest": "catalog:",
+    "@kit/aws-emulator": "workspace:*"
   }
 }

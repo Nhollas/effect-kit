@@ -42,7 +42,7 @@ export class GitHub extends Context.Service<
       pullRequest: NewPullRequest,
     ): Effect.Effect<PullRequest, GitHubError>;
   }
->()("@abstraction-library/github/GitHub") {
+>()("@kit/github/GitHub") {
   static readonly layer = (options: GitHubOptions) =>
     Layer.effect(
       GitHub,

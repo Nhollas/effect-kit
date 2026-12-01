@@ -37,7 +37,7 @@ export class Jira extends Context.Service<
       toStatus: string,
     ): Effect.Effect<void, IssueNotFound | TransitionNotFound | JiraError>;
   }
->()("@abstraction-library/jira/Jira") {
+>()("@kit/jira/Jira") {
   static readonly layer = (options: JiraOptions) =>
     Layer.effect(
       Jira,

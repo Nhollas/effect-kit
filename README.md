@@ -1,14 +1,14 @@
-# abstraction-library
+# effect-kit
 
-Small, tested abstractions built on [Effect](https://effect.website) v4.
+Small, tested building blocks for [Effect](https://effect.website) v4.
 
 | Package | What it is |
 | --- | --- |
-| [`@abstraction-library/github`](./packages/github) | GitHub REST client: repos and pull requests |
-| [`@abstraction-library/gitlab`](./packages/gitlab) | GitLab REST client: projects and merge requests, self-hosted or gitlab.com |
-| [`@abstraction-library/jira`](./packages/jira) | Jira REST client: issues, JQL search and status transitions |
-| [`@abstraction-library/queue`](./packages/queue) | Message queue the app owns, backed by SQS or memory, with a shared contract test |
-| [`@abstraction-library/record-store`](./packages/record-store) | Records by key with conditional writes, for duplicates, claims and crash recovery; backed by DynamoDB or memory |
+| [`@kit/github`](./packages/github) | GitHub REST client: repos and pull requests |
+| [`@kit/gitlab`](./packages/gitlab) | GitLab REST client: projects and merge requests, self-hosted or gitlab.com |
+| [`@kit/jira`](./packages/jira) | Jira REST client: issues, JQL search and status transitions |
+| [`@kit/queue`](./packages/queue) | Message queue the app owns, backed by SQS or memory, with a shared contract test |
+| [`@kit/record-store`](./packages/record-store) | Records by key with conditional writes, for duplicates, claims and crash recovery; backed by DynamoDB or memory |
 
 ## Scripts
 

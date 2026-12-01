@@ -36,7 +36,7 @@ export class GitLab extends Context.Service<
       },
     ): Effect.Effect<MergeRequest, MergeRequestAlreadyExists | GitLabError>;
   }
->()("@abstraction-library/gitlab/GitLab") {
+>()("@kit/gitlab/GitLab") {
   static readonly layer = (options: GitLabOptions) =>
     Layer.effect(
       GitLab,

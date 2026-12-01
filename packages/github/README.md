@@ -1,11 +1,11 @@
-# @abstraction-library/github
+# @kit/github
 
 The parts of GitHub's REST API the app uses, as the Effect service `GitHub`.
 
 ## Usage
 
 ```ts
-import { GitHub } from "@abstraction-library/github";
+import { GitHub } from "@kit/github";
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 
@@ -31,7 +31,7 @@ Requests are retried twice on transient failures and time out after 30 seconds.
 App code depends on `GitHub`, so a test swaps the layer. `Layer.mock` takes only the methods the test needs; calling one left out fails the test:
 
 ```ts
-import { GitHub, PullRequest, Repo, RepoNotFound } from "@abstraction-library/github";
+import { GitHub, PullRequest, Repo, RepoNotFound } from "@kit/github";
 
 const GitHubTest = Layer.mock(GitHub, {
   getRepo: () => Effect.succeed(new Repo({ default_branch: "main" })),

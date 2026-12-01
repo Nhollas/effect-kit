@@ -7,7 +7,7 @@ import type { TestProject } from "vitest/node";
 
 import "./index.ts";
 
-const IMAGE = "abstraction-library/aws-emulator";
+const IMAGE = "effect-kit/aws-emulator";
 const PORT = 9297;
 
 /**

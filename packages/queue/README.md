@@ -1,4 +1,4 @@
-# @abstraction-library/queue
+# @kit/queue
 
 A message queue the app owns, with Amazon SQS behind it. App code depends on `MessageQueue<A>`; only the composition root knows about AWS.
 
@@ -7,7 +7,7 @@ A message queue the app owns, with Amazon SQS behind it. App code depends on `Me
 Define the app's queue once, with one layer per implementation:
 
 ```ts
-import { type MessageQueue, memoryQueue, sqsQueue } from "@abstraction-library/queue";
+import { type MessageQueue, memoryQueue, sqsQueue } from "@kit/queue";
 import { Context, Layer, Schema } from "effect";
 
 const Job = Schema.Struct({ id: Schema.String, createdAt: Schema.Date });
@@ -92,6 +92,6 @@ const JobQueueTest = Layer.mock(JobQueue, {
 [`message-queue.suite.ts`](./src/message-queue.suite.ts) holds `describeMessageQueue`, the behaviour every `MessageQueue` must have. It runs against both implementations:
 
 - [`memory-queue.test.ts`](./src/memory-queue.test.ts): in memory.
-- [`sqs-queue.integration.test.ts`](./src/sqs-queue.integration.test.ts): against [AWS Emulator](https://github.com/aws/aws-emulator), started in Docker by [`@abstraction-library/aws-emulator`](../../tools/aws-emulator).
+- [`sqs-queue.integration.test.ts`](./src/sqs-queue.integration.test.ts): against [AWS Emulator](https://github.com/aws/aws-emulator), started in Docker by [`@kit/aws-emulator`](../../tools/aws-emulator).
 
 The SQS tests need Docker. The first run builds the emulator image (about 1.3 GB).

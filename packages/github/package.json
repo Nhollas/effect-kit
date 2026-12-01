@@ -1,5 +1,5 @@
 {
-  "name": "@abstraction-library/github",
+  "name": "@kit/github",
   "version": "0.0.0",
   "private": true,
   "type": "module",

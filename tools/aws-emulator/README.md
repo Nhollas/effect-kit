@@ -1,4 +1,4 @@
-# @abstraction-library/aws-emulator
+# @kit/aws-emulator
 
 Test tooling, not a library. Runs [AWS Emulator](https://github.com/aws/aws-emulator) in Docker for integration tests against AWS services.
 
@@ -7,11 +7,11 @@ Test tooling, not a library. Runs [AWS Emulator](https://github.com/aws/aws-emul
 
 ```ts
 // vitest.config.ts
-globalSetup: ["@abstraction-library/aws-emulator/global-setup"],
+globalSetup: ["@kit/aws-emulator/global-setup"],
 ```
 
 ```ts
-import { awsEmulatorClientConfig } from "@abstraction-library/aws-emulator";
+import { awsEmulatorClientConfig } from "@kit/aws-emulator";
 
 export const SQSEmulated = SQSService.baseLayer(() => new SQSClient(awsEmulatorClientConfig()));
 ```

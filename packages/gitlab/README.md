@@ -1,11 +1,11 @@
-# @abstraction-library/gitlab
+# @kit/gitlab
 
 The parts of GitLab's REST API the app uses, as the Effect service `GitLab`.
 
 ## Usage
 
 ```ts
-import { GitLab } from "@abstraction-library/gitlab";
+import { GitLab } from "@kit/gitlab";
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 
@@ -34,12 +34,7 @@ Requests are retried twice on transient failures and time out after 30 seconds.
 App code depends on `GitLab`, so a test swaps the layer. `Layer.mock` takes only the methods the test needs; calling one left out fails the test:
 
 ```ts
-import {
-  GitLab,
-  MergeRequest,
-  MergeRequestAlreadyExists,
-  Project,
-} from "@abstraction-library/gitlab";
+import { GitLab, MergeRequest, MergeRequestAlreadyExists, Project } from "@kit/gitlab";
 
 const GitLabTest = Layer.mock(GitLab, {
   getProject: () => Effect.succeed(new Project({ default_branch: "main" })),

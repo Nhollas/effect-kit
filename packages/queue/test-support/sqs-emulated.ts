@@ -1,6 +1,6 @@
-import { awsEmulatorClientConfig } from "@abstraction-library/aws-emulator";
 import { SQSClient } from "@aws-sdk/client-sqs";
 import { SQSService } from "@effect-aws/client-sqs";
+import { awsEmulatorClientConfig } from "@kit/aws-emulator";
 
 /** An `SQSService` pointed at the emulator started by the global setup. */
 export const SQSEmulated = SQSService.baseLayer(

@@ -1,5 +1,5 @@
 {
-  "name": "@abstraction-library/aws-emulator",
+  "name": "@kit/aws-emulator",
   "version": "0.0.0",
   "private": true,
   "type": "module",

@@ -1,11 +1,11 @@
-# @abstraction-library/jira
+# @kit/jira
 
 The parts of Jira's REST API the app uses, as the Effect service `Jira`.
 
 ## Usage
 
 ```ts
-import { Jira } from "@abstraction-library/jira";
+import { Jira } from "@kit/jira";
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 
@@ -34,7 +34,7 @@ Requests are retried twice on transient failures and time out after 30 seconds.
 App code depends on `Jira`, so a test swaps the layer. `Layer.mock` takes only the methods the test needs; calling one left out fails the test:
 
 ```ts
-import { Issue, Jira, TransitionNotFound } from "@abstraction-library/jira";
+import { Issue, Jira, TransitionNotFound } from "@kit/jira";
 
 const JiraTest = Layer.mock(Jira, {
   getIssue: (key) =>
