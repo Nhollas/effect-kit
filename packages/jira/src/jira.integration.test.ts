@@ -38,6 +38,7 @@ layer(TestLayer)("Jira", (it) => {
             if (fields !== "summary,description,labels,status") {
               return new HttpResponse(null, { status: 400 });
             }
+
             return HttpResponse.json(issue(String(params["key"])));
           }),
         );
@@ -58,6 +59,7 @@ layer(TestLayer)("Jira", (it) => {
             if (request.headers.get("authorization") !== expected) {
               return new HttpResponse(null, { status: 401 });
             }
+
             return HttpResponse.json(issue("PROJ-1"));
           }),
         );
@@ -95,6 +97,7 @@ layer(TestLayer)("Jira", (it) => {
             if (!isDeepStrictEqual(await request.json(), expected)) {
               return new HttpResponse(null, { status: 400 });
             }
+
             return HttpResponse.json({
               issues: [issue("PROJ-1"), issue("PROJ-2")],
             });
@@ -134,6 +137,7 @@ layer(TestLayer)("Jira", (it) => {
             ) {
               return new HttpResponse(null, { status: 400 });
             }
+
             return new HttpResponse(null, { status: 204 });
           }),
         );

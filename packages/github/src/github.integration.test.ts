@@ -38,6 +38,7 @@ layer(TestLayer)("GitHub", (it) => {
         server.use(
           http.get(`${GITHUB_API}/repos/${REPO}`, ({ request }) => {
             const headers = request.headers;
+
             if (
               headers.get("authorization") !== "Bearer test-token" ||
               headers.get("accept") !== "application/vnd.github+json" ||
@@ -45,6 +46,7 @@ layer(TestLayer)("GitHub", (it) => {
             ) {
               return new HttpResponse(null, { status: 401 });
             }
+
             return HttpResponse.json({ default_branch: "main" });
           }),
         );
@@ -104,6 +106,7 @@ layer(TestLayer)("GitHub", (it) => {
         server.use(
           http.get(`${GITHUB_API}/repos/${REPO}/pulls`, ({ request }) => {
             const params = new URL(request.url).searchParams;
+
             if (
               params.get("head") !== "test-owner:agent/issue-1" ||
               params.get("base") !== "main" ||
@@ -111,6 +114,7 @@ layer(TestLayer)("GitHub", (it) => {
             ) {
               return new HttpResponse(null, { status: 400 });
             }
+
             return HttpResponse.json([
               { number: 3, html_url: `https://github.com/${REPO}/pull/3` },
             ]);
@@ -139,11 +143,13 @@ layer(TestLayer)("GitHub", (it) => {
           head: "agent/issue-1",
           base: "main",
         };
+
         server.use(
           http.post(`${GITHUB_API}/repos/${REPO}/pulls`, async ({ request }) => {
             if (!isDeepStrictEqual(await request.json(), params)) {
               return new HttpResponse(null, { status: 400 });
             }
+
             return HttpResponse.json(
               { number: 5, html_url: `https://github.com/${REPO}/pull/5` },
               { status: 201 },

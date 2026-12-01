@@ -63,9 +63,11 @@ export class Jira extends Context.Service<
         const getIssue = Effect.fn("Jira.getIssue")(
           function* (key: string) {
             yield* Effect.annotateCurrentSpan({ "jira.issue.key": key });
+
             const response = yield* client.get(issueUrl(key), {
               urlParams: { fields: ISSUE_FIELDS.join(",") },
             });
+
             return yield* decodeIssue(response);
           },
           (effect, key) =>
@@ -76,6 +78,7 @@ export class Jira extends Context.Service<
         const searchIssues = Effect.fn("Jira.searchIssues")(
           function* (jql: string, searchOptions?: { readonly maxResults?: number }) {
             yield* Effect.annotateCurrentSpan({ "jira.jql": jql });
+
             const response = yield* client.post("/search/jql", {
               body: HttpBody.jsonUnsafe({
                 jql,
@@ -83,7 +86,9 @@ export class Jira extends Context.Service<
                 fields: ISSUE_FIELDS,
               }),
             });
+
             const { issues } = yield* decodeSearchResult(response);
+
             return issues;
           },
           Effect.catchTag(unexpected, toJiraError),

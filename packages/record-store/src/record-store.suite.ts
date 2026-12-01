@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import { describe, expect, layer } from "@effect/vitest";
+import { assert, describe, layer } from "@effect/vitest";
 import { Effect, type Layer, Option, Schema, type Scope } from "effect";
 
-import type { RecordStore } from "./record-store.ts";
+import { type RecordStore, StoreError } from "./record-store.ts";
 
 export type DescribeRecordStoreOptions<R, E> = {
   readonly name: string;
@@ -55,7 +55,7 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
         Effect.gen(function* () {
           const store = yield* options.makeStore(Task);
 
-          expect(yield* store.get(key())).toEqual(Option.none());
+          assert.deepStrictEqual(yield* store.get(key()), Option.none());
         }),
       );
     });
@@ -66,11 +66,11 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
           const store = yield* options.makeStore(Task);
           const k = key();
 
-          expect(yield* store.create(k, pending)).toBe(true);
+          assert.isTrue(yield* store.create(k, pending));
 
           const stored = yield* store.get(k);
-          expect(stored).toEqual(Option.some(pending));
-          expect(Option.getOrThrow(stored).createdAt).toBeInstanceOf(Date);
+          assert.deepStrictEqual(stored, Option.some(pending));
+          assert.instanceOf(Option.getOrThrow(stored).createdAt, Date);
         }),
       );
 
@@ -85,8 +85,8 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
             issue: "ISSUE-2",
           });
 
-          expect(again).toBe(false);
-          expect(yield* store.get(k)).toEqual(Option.some(pending));
+          assert.isFalse(again);
+          assert.deepStrictEqual(yield* store.get(k), Option.some(pending));
         }),
       );
 
@@ -100,7 +100,7 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
             { concurrency: "unbounded" },
           );
 
-          expect(results.filter(Boolean)).toHaveLength(1);
+          assert.lengthOf(results.filter(Boolean), 1);
         }),
       );
 
@@ -111,8 +111,8 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
 
           const error = yield* store.create(k, { ...pending, issue: "" }).pipe(Effect.flip);
 
-          expect(error._tag).toBe("StoreError");
-          expect(yield* store.get(k)).toEqual(Option.none());
+          assert.instanceOf(error, StoreError);
+          assert.deepStrictEqual(yield* store.get(k), Option.none());
         }),
       );
     });
@@ -124,8 +124,11 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
           const k = key();
           yield* store.create(k, pending);
 
-          expect(yield* store.transition(k, claim)).toBe("updated");
-          expect(yield* store.get(k)).toEqual(Option.some({ ...pending, status: "running" }));
+          assert.strictEqual(yield* store.transition(k, claim), "updated");
+          assert.deepStrictEqual(
+            yield* store.get(k),
+            Option.some({ ...pending, status: "running" }),
+          );
         }),
       );
 
@@ -140,8 +143,8 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
           };
           yield* store.create(k, recorded);
 
-          expect(yield* store.transition(k, claim)).toBe("rejected");
-          expect(yield* store.get(k)).toEqual(Option.some(recorded));
+          assert.strictEqual(yield* store.transition(k, claim), "rejected");
+          assert.deepStrictEqual(yield* store.get(k), Option.some(recorded));
         }),
       );
 
@@ -155,8 +158,8 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
             return Option.some(task);
           });
 
-          expect(result).toBe("missing");
-          expect(called).toBe(false);
+          assert.strictEqual(result, "missing");
+          assert.isFalse(called);
         }),
       );
 
@@ -172,8 +175,8 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
               .transition(k, (task) => Option.some({ ...task, issue: "" }))
               .pipe(Effect.flip);
 
-            expect(error._tag).toBe("StoreError");
-            expect(yield* store.get(k)).toEqual(Option.some(pending));
+            assert.instanceOf(error, StoreError);
+            assert.deepStrictEqual(yield* store.get(k), Option.some(pending));
           }),
       );
 
@@ -198,8 +201,14 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
             { concurrency: "unbounded" },
           );
 
-          expect(results.filter((r) => r === "updated")).toHaveLength(1);
-          expect(results.filter((r) => r === "rejected")).toHaveLength(4);
+          assert.lengthOf(
+            results.filter((r) => r === "updated"),
+            1,
+          );
+          assert.lengthOf(
+            results.filter((r) => r === "rejected"),
+            4,
+          );
         }),
       );
 
@@ -216,7 +225,7 @@ export const describeRecordStore = <R, E>(options: DescribeRecordStoreOptions<R,
             { concurrency: "unbounded" },
           );
 
-          expect(yield* store.get(k)).toEqual(Option.some({ count: 10 }));
+          assert.deepStrictEqual(yield* store.get(k), Option.some({ count: 10 }));
         }),
       );
     });

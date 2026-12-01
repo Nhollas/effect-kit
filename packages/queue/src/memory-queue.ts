@@ -13,6 +13,7 @@ export const memoryQueue = Effect.fnUntraced(function* <A, I>(options: {
   const codec = messageCodec(options.schema);
   const queue = yield* Queue.unbounded<Envelope>();
   yield* Effect.addFinalizer(() => Queue.shutdown(queue));
+
   const destination: Destination = {
     system: "memory",
     name: "memory",
@@ -53,6 +54,7 @@ export const memoryQueue = Effect.fnUntraced(function* <A, I>(options: {
     return Effect.gen(function* () {
       const workers = Array.from({ length: processOptions?.concurrency ?? 1 }, () => worker);
       yield* Effect.all(workers, { concurrency: "unbounded" });
+
       return yield* Effect.never;
     });
   };

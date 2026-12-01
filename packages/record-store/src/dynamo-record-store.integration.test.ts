@@ -19,6 +19,7 @@ describeRecordStore({
   makeStore: Effect.fnUntraced(function* (schema) {
     const dynamo = yield* DynamoDBService;
     const tableName = `test-${randomUUID()}`;
+
     yield* dynamo.createTable({
       TableName: tableName,
       AttributeDefinitions: [{ AttributeName: "key", AttributeType: "S" }],
@@ -26,6 +27,7 @@ describeRecordStore({
       BillingMode: "PAY_PER_REQUEST",
     });
     yield* waitUntilActive(dynamo, tableName);
+
     return yield* dynamoRecordStore({ tableName, schema });
   }, Effect.orDie),
 });

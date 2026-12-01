@@ -62,7 +62,9 @@ export class GitLab extends Context.Service<
         const getProject = Effect.fn("GitLab.getProject")(
           function* (project: string) {
             yield* Effect.annotateCurrentSpan({ "gitlab.project": project });
+
             const response = yield* client.get(projectUrl(project));
+
             return yield* HttpClientResponse.schemaBodyJson(Project)(response);
           },
           (effect, project) =>
@@ -81,6 +83,7 @@ export class GitLab extends Context.Service<
             },
           ) {
             yield* Effect.annotateCurrentSpan({ "gitlab.project": project });
+
             const response = yield* client.get(`${projectUrl(project)}/merge_requests`, {
               urlParams: {
                 source_branch: params.sourceBranch,
@@ -88,6 +91,7 @@ export class GitLab extends Context.Service<
                 state: "opened",
               },
             });
+
             return yield* HttpClientResponse.schemaBodyJson(Schema.Array(MergeRequest))(response);
           },
           Effect.catchTag(unexpected, toGitLabError),
@@ -104,6 +108,7 @@ export class GitLab extends Context.Service<
             },
           ) {
             yield* Effect.annotateCurrentSpan({ "gitlab.project": project });
+
             const response = yield* client.post(`${projectUrl(project)}/merge_requests`, {
               body: HttpBody.jsonUnsafe({
                 title: params.title,
@@ -112,6 +117,7 @@ export class GitLab extends Context.Service<
                 target_branch: params.targetBranch,
               }),
             });
+
             return yield* HttpClientResponse.schemaBodyJson(MergeRequest)(response);
           },
           (effect, project, params) =>

@@ -23,6 +23,7 @@ declare module "vitest" {
 /** An `SQSService` pointed at the emulator started by the global setup. */
 export const SQSEmulated = SQSService.baseLayer(() => {
   const emulator = inject("awsEmulator");
+
   return new SQSClient({
     endpoint: emulator.endpoint,
     region: emulator.region,

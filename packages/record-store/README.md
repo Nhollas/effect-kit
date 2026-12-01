@@ -6,7 +6,7 @@ It has three operations:
 
 - `get(key)`: the record, or `None`.
 - `create(key, value)`: writes only if `key` has no record. Returns `false` if it already had one.
-- `transition(key, f)`: writes `f(current)`, or nothing if `f` returns `None`. Returns `"updated"`, `"rejected"` or `"missing"`.
+- `transition(key, decide)`: writes `decide(current)`, or nothing if `decide` returns `None`. Returns `"updated"`, `"rejected"` or `"missing"`.
 
 It is not a database for listing or searching. It has no queries, secondary indexes, deletes or expiry.
 
@@ -54,35 +54,41 @@ The store decides whether a write lands. The app decides what a valid change is,
 **Ignore a duplicate.** The first delivery creates the record; a repeat gets `false` and stops.
 
 ```ts
-const isNew = yield * tasks.create(taskId, { status: "pending" });
-if (!isNew) return;
+const handle = Effect.gen(function* () {
+  const tasks = yield* Tasks;
+  const isNew = yield* tasks.create(taskId, { status: "pending" });
+  if (!isNew) return;
+});
 ```
 
 **Pick one winner.** Of several workers handling the same task, one gets `"updated"`. This also lets a task be claimed again if a worker crashed before it recorded a session.
 
 ```ts
-const claimed =
-  yield *
-  tasks.transition(taskId, (task) =>
+const run = Effect.gen(function* () {
+  const tasks = yield* Tasks;
+  const claimed = yield* tasks.transition(taskId, (task) =>
     task.status !== "failed" && task.sessionId === undefined
       ? Option.some({ ...task, status: "running" })
       : Option.none(),
   );
-if (claimed !== "updated") return;
+  if (claimed !== "updated") return;
+});
 ```
 
 **Write once.** The first failure is kept and later ones are ignored.
 
 ```ts
-yield *
-  tasks.transition(taskId, (task) =>
+const fail = Effect.gen(function* () {
+  const tasks = yield* Tasks;
+  yield* tasks.transition(taskId, (task) =>
     task.status === "failed" ? Option.none() : Option.some({ ...task, status: "failed", error }),
   );
+});
 ```
 
 ## Behaviour
 
-- Every write is conditional on the version the writer read. `transition` reads, calls `f`, and writes only if the record hasn't changed since. If it has, it reads again and calls `f` again, so `f` must be pure.
+- Every write is conditional on the version the writer read. `transition` reads, calls `decide`, and writes only if the record hasn't changed since. If it has, it reads again and calls `decide` again, so `decide` must be pure.
 - Reads are strongly consistent.
 - Values are encoded and decoded with the store's schema. A value the schema rejects, on the way in or out, fails with `StoreError`, and nothing is written.
 - In DynamoDB each item holds `key`, the encoded value as a map in `value`, and `version`.

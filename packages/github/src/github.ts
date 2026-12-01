@@ -69,7 +69,9 @@ export class GitHub extends Context.Service<
         const getRepo = Effect.fn("GitHub.getRepo")(
           function* (repo: string) {
             yield* Effect.annotateCurrentSpan({ "github.repo": repo });
+
             const response = yield* client.get(`/repos/${repo}`);
+
             return yield* HttpClientResponse.schemaBodyJson(Repo)(response);
           },
           (effect, repo) =>
@@ -80,9 +82,11 @@ export class GitHub extends Context.Service<
         const listOpenPullRequests = Effect.fn("GitHub.listOpenPullRequests")(
           function* (repo: string, query: PullRequestQuery) {
             yield* Effect.annotateCurrentSpan({ "github.repo": repo });
+
             const response = yield* client.get(`/repos/${repo}/pulls`, {
               urlParams: { head: query.head, base: query.base, state: "open" },
             });
+
             return yield* HttpClientResponse.schemaBodyJson(Schema.Array(PullRequest))(response);
           },
           Effect.catchTag(unexpected, toGitHubError),
@@ -91,9 +95,11 @@ export class GitHub extends Context.Service<
         const createPullRequest = Effect.fn("GitHub.createPullRequest")(
           function* (repo: string, pullRequest: NewPullRequest) {
             yield* Effect.annotateCurrentSpan({ "github.repo": repo });
+
             const response = yield* client.post(`/repos/${repo}/pulls`, {
               body: HttpBody.jsonUnsafe(pullRequest),
             });
+
             return yield* HttpClientResponse.schemaBodyJson(PullRequest)(response);
           },
           Effect.catchTag(unexpected, toGitHubError),

@@ -29,6 +29,7 @@ layer(TestLayer)("GitLab", (it) => {
             if (request.url !== `${API}/projects/${ENCODED}`) {
               return new HttpResponse(null, { status: 400 });
             }
+
             return HttpResponse.json({ default_branch: "develop", id: 1 });
           }),
         );
@@ -47,6 +48,7 @@ layer(TestLayer)("GitLab", (it) => {
             if (request.headers.get("private-token") !== "test-token") {
               return new HttpResponse(null, { status: 401 });
             }
+
             return HttpResponse.json({ default_branch: "main" });
           }),
         );
@@ -81,6 +83,7 @@ layer(TestLayer)("GitLab", (it) => {
         server.use(
           http.get(`${API}/projects/:id/merge_requests`, ({ request }) => {
             const params = new URL(request.url).searchParams;
+
             if (
               params.get("source_branch") !== "agent/issue-1" ||
               params.get("target_branch") !== "main" ||
@@ -88,6 +91,7 @@ layer(TestLayer)("GitLab", (it) => {
             ) {
               return new HttpResponse(null, { status: 400 });
             }
+
             return HttpResponse.json([
               { iid: 3, web_url: `${HOST}/${PROJECT}/-/merge_requests/3` },
             ]);
@@ -125,9 +129,11 @@ layer(TestLayer)("GitLab", (it) => {
               source_branch: "agent/issue-1",
               target_branch: "main",
             };
+
             if (!isDeepStrictEqual(await request.json(), expected)) {
               return new HttpResponse(null, { status: 400 });
             }
+
             return HttpResponse.json(
               { iid: 5, web_url: `${HOST}/${PROJECT}/-/merge_requests/5` },
               { status: 201 },

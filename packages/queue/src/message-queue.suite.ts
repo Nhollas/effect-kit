@@ -70,8 +70,10 @@ const recordDeliveries = Effect.fnUntraced(function* (
     const delivery = yield* Ref.modify(recorded, (all) => {
       const attempt = all.filter((d) => d.message.id === message.id).length + 1;
       const delivery = { message, attempt, span };
+
       return [delivery, [...all, delivery]];
     });
+
     yield* Queue.offer(unread, delivery);
     yield* handler(delivery);
   });
@@ -200,6 +202,7 @@ export const describeMessageQueue = <R, E>(options: DescribeMessageQueueOptions<
 
           const first = yield* deliveries.next;
           const second = yield* deliveries.next;
+
           expect([first.message.id, second.message.id].sort()).toEqual(["job-1", "job-2"]);
         }),
       );

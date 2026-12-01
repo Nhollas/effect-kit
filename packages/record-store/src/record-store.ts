@@ -11,20 +11,20 @@ export interface RecordStore<A> {
   readonly create: (key: string, value: A) => Effect.Effect<boolean, StoreError>;
 
   /**
-   * Replaces the record at `key` with `f(current)`, or leaves it when `f`
+   * Replaces the record at `key` with `decide(current)`, or leaves it when `decide`
    * returns `None`. If another write lands between the read and the write,
-   * it reads again and calls `f` again, so `f` must be pure.
+   * it reads again and calls `decide` again, so `decide` must be pure.
    */
   readonly transition: (
     key: string,
-    f: (current: A) => Option.Option<A>,
+    decide: (current: A) => Option.Option<A>,
   ) => Effect.Effect<TransitionResult, StoreError>;
 }
 
 /**
- * - `updated`: `f` returned a value and it was written.
- * - `rejected`: `f` returned `None`; the record is unchanged.
- * - `missing`: `key` has no record; `f` was not called.
+ * - `updated`: `decide` returned a value and it was written.
+ * - `rejected`: `decide` returned `None`; the record is unchanged.
+ * - `missing`: `key` has no record; `decide` was not called.
  */
 export type TransitionResult = "updated" | "rejected" | "missing";
 

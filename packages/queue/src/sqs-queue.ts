@@ -17,6 +17,7 @@ export const sqsQueue = Effect.fnUntraced(function* <A, I>(options: SqsQueueOpti
   const sqs = yield* SQSService;
   const codec = messageCodec(options.schema);
   const QueueUrl = options.queueUrl;
+
   const destination: Destination = {
     system: "aws_sqs",
     name: QueueUrl.split("/").pop() ?? QueueUrl,
@@ -26,6 +27,7 @@ export const sqsQueue = Effect.fnUntraced(function* <A, I>(options: SqsQueueOpti
     function* (message: A) {
       const traceparent = yield* currentTraceparent;
       const body = yield* codec.encode(message);
+
       yield* sqs.sendMessage({
         QueueUrl,
         MessageBody: body,
@@ -63,6 +65,7 @@ export const sqsQueue = Effect.fnUntraced(function* <A, I>(options: SqsQueueOpti
         MessageAttributeNames: ["traceparent"],
         WaitTimeSeconds: options.waitTimeSeconds ?? 20,
       });
+
       yield* Effect.forEach(received.Messages ?? [], handleOne, { discard: true });
     }).pipe(Effect.mapError((cause) => new QueueError({ cause })));
 
@@ -71,6 +74,7 @@ export const sqsQueue = Effect.fnUntraced(function* <A, I>(options: SqsQueueOpti
     return Effect.gen(function* () {
       const workers = Array.from({ length: processOptions?.concurrency ?? 1 }, () => worker);
       yield* Effect.all(workers, { concurrency: "unbounded" });
+
       return yield* Effect.never;
     });
   };

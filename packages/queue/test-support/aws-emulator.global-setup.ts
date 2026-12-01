@@ -32,9 +32,11 @@ export default async function setup(project: TestProject) {
 
   const files = join(stateDir, String(PORT));
   const credentials = await readFile(join(files, "emulator_credentials"), "utf8");
+
   const value = (key: string) => {
     const match = credentials.match(new RegExp(`^${key}\\s*=\\s*(\\S+)`, "m"));
     if (!match?.[1]) throw new Error(`${key} missing from emulator credentials`);
+
     return match[1];
   };
 

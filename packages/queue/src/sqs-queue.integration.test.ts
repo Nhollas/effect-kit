@@ -19,6 +19,7 @@ describeMessageQueue({
       Attributes: { VisibilityTimeout: String(VISIBILITY_TIMEOUT_SECONDS) },
     });
     const queueUrl = yield* Effect.fromNullishOr(QueueUrl);
+
     return yield* sqsQueue({ queueUrl, schema, waitTimeSeconds: 1 });
   }, Effect.orDie),
   redeliveryDelay: `${VISIBILITY_TIMEOUT_SECONDS} seconds`,
