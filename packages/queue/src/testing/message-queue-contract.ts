@@ -49,8 +49,7 @@ type Delivery = {
 
 /**
  * Starts `queue` processing in the background and records every delivery.
- * Each delivery is then passed to `handler`, which decides how it goes, like
- * an MSW resolver. By default every delivery succeeds.
+ * `handler` then decides how each delivery goes; by default it succeeds.
  */
 const recordDeliveries = Effect.fnUntraced(function* (
 	queue: MessageQueue<Job>,
@@ -87,7 +86,6 @@ const recordDeliveries = Effect.fnUntraced(function* (
 				orElse: () => Effect.die("no message delivered in time"),
 			}),
 		),
-		/** Every delivery so far. */
 		all: Ref.get(recorded),
 	};
 });

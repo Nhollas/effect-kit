@@ -1,13 +1,6 @@
 import { Effect, Option, type Tracer } from "effect";
 import { Headers, HttpTraceContext } from "effect/http";
 
-/**
- * Spans shared by every `MessageQueue`, named after the OpenTelemetry
- * messaging conventions so tracing tools treat them as queue operations.
- * Nothing is exported anywhere: the app decides that by providing a tracer
- * (e.g. `@effect/opentelemetry`).
- */
-
 export type Destination = {
 	/** `messaging.system`, e.g. `aws_sqs`. */
 	readonly system: string;

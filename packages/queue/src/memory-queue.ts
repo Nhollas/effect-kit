@@ -9,11 +9,7 @@ import {
 
 type Envelope = { readonly body: string; readonly traceparent: string };
 
-/**
- * An in-memory `MessageQueue`. Messages go through the same JSON encoding as
- * `sqsQueue`, so a message that wouldn't survive SQS won't survive here either.
- * A message whose handler doesn't succeed is put back at once.
- */
+/** Encodes like `sqsQueue`, so a message that wouldn't survive SQS won't survive here either. */
 export const memoryQueue = Effect.fnUntraced(function* <A, I>(options: {
 	readonly schema: Schema.Codec<A, I>;
 }) {
@@ -44,7 +40,6 @@ export const memoryQueue = Effect.fnUntraced(function* <A, I>(options: {
 				Effect.onExit((exit) =>
 					exit._tag === "Success" ? Effect.void : Queue.offer(queue, envelope),
 				),
-				// Failures and defects alike: log, and keep the worker alive.
 				Effect.catchCause((cause) =>
 					Effect.logWarning("message handler did not succeed", cause),
 				),

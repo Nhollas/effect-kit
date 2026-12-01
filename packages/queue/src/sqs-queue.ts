@@ -16,13 +16,6 @@ export type SqsQueueOptions<A, I> = {
 	readonly waitTimeSeconds?: number;
 };
 
-/**
- * A `MessageQueue` backed by an Amazon SQS queue.
- *
- * A message whose handler doesn't succeed is left on the queue and comes back
- * after the queue's visibility timeout. Configure a dead-letter queue on the
- * SQS side to stop a message that never succeeds from coming back forever.
- */
 export const sqsQueue = Effect.fnUntraced(function* <A, I>(
 	options: SqsQueueOptions<A, I>,
 ) {
@@ -65,7 +58,6 @@ export const sqsQueue = Effect.fnUntraced(function* <A, I>(
 					messageId: message.MessageId,
 					traceparent: message.MessageAttributes?.["traceparent"]?.StringValue,
 				}),
-				// Failures and defects alike: log, and leave the message to come back.
 				Effect.catchCause((cause) =>
 					Effect.logWarning("message handler did not succeed", cause),
 				),

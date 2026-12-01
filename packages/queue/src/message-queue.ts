@@ -1,14 +1,7 @@
 import { type Effect, Schema } from "effect";
 
-/**
- * A queue of messages of type `A`, owned by the app rather than by any
- * vendor. Implementations: `sqsQueue` (Amazon SQS) and `memoryQueue`.
- *
- * Delivery is at least once: a message can reach a handler more than once,
- * so handlers should be idempotent.
- */
+/** Delivery is at least once, so handlers should be idempotent. */
 export interface MessageQueue<A> {
-	/** Sends one message. */
 	readonly send: (message: A) => Effect.Effect<void, QueueError>;
 
 	/**
