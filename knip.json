@@ -8,7 +8,7 @@
     "packages/*": {
       "project": ["src/**/*.ts", "test-support/**/*.ts", "*.config.ts"]
     },
-    "tooling/*": {
+    "tools/*": {
       "project": ["src/**/*.ts"]
     }
   }

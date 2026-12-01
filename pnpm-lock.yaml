@@ -290,7 +290,7 @@ importers:
     devDependencies:
       '@abstraction-library/aws-emulator':
         specifier: workspace:*
-        version: link:../../tooling/aws-emulator
+        version: link:../../tools/aws-emulator
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.1.7(effect@4.1.7)(vitest@5.1.2(@types/node@26.6.11)(msw@3.0.8(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
@@ -312,12 +312,12 @@ importers:
     devDependencies:
       '@abstraction-library/aws-emulator':
         specifier: workspace:*
-        version: link:../../tooling/aws-emulator
+        version: link:../../tools/aws-emulator
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.1.7(effect@4.1.7)(vitest@5.1.2(@types/node@26.6.11)(msw@3.0.8(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
 
-  tooling/aws-emulator:
+  tools/aws-emulator:
     dependencies:
       '@smithy/node-http-handler':
         specifier: 4.14.2

@@ -112,6 +112,6 @@ it.effect("ignores a redelivered task", () =>
 [`record-store.suite.ts`](./src/record-store.suite.ts) holds `describeRecordStore`, the behaviour every `RecordStore` must have. It runs against both implementations:
 
 - [`memory-record-store.test.ts`](./src/memory-record-store.test.ts): in memory.
-- [`dynamo-record-store.integration.test.ts`](./src/dynamo-record-store.integration.test.ts): against [AWS Emulator](https://github.com/aws/aws-emulator), started in Docker by [`@abstraction-library/aws-emulator`](../../tooling/aws-emulator).
+- [`dynamo-record-store.integration.test.ts`](./src/dynamo-record-store.integration.test.ts): against [AWS Emulator](https://github.com/aws/aws-emulator), started in Docker by [`@abstraction-library/aws-emulator`](../../tools/aws-emulator).
 
 The DynamoDB tests need Docker.
