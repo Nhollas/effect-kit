@@ -9,6 +9,7 @@ Small, tested building blocks for [Effect](https://effect.website) v4.
 | [`@kit/jira`](./packages/jira) | Jira REST client: issues, JQL search and status transitions |
 | [`@kit/queue`](./packages/queue) | Message queue the app owns, backed by SQS or memory, with a shared contract test |
 | [`@kit/record-store`](./packages/record-store) | Records by key with conditional writes, for duplicates, claims and crash recovery; backed by DynamoDB or memory |
+| [`@kit/webhook`](./packages/webhook) | Verifies GitHub and Stripe webhook signatures, as `HttpApi` middleware or a plain function |
 
 ## Scripts
 
