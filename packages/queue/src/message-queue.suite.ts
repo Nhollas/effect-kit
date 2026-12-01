@@ -90,6 +90,13 @@ const recordDeliveries = Effect.fnUntraced(function* (
 	};
 });
 
+const layerOptions = {
+	// Real queues deliver in real time.
+	excludeTestServices: true,
+	// Each test makes its own queue, and the SQS tests mostly wait on timeouts.
+	concurrent: true,
+};
+
 /**
  * What every `MessageQueue` must do. Run it against each implementation so
  * that tests using the in-memory queue can trust it behaves like the real one.
@@ -97,8 +104,7 @@ const recordDeliveries = Effect.fnUntraced(function* (
 export const describeMessageQueue = <R, E>(
 	options: DescribeMessageQueueOptions<R, E>,
 ) =>
-	// Live clock: real queues deliver in real time.
-	layer(options.layer, { excludeTestServices: true })(options.name, (it) => {
+	layer(options.layer, layerOptions)(options.name, (it) => {
 		describe("send and process", () => {
 			it.effect(
 				"delivers a sent message to the handler, decoded with the schema",
