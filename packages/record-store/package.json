@@ -1,0 +1,22 @@
+{
+  "name": "@abstraction-library/record-store",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.1181.0",
+    "@aws-sdk/util-dynamodb": "3.996.9",
+    "@effect-aws/client-dynamodb": "2.0.0",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@smithy/node-http-handler": "4.14.2"
+  }
+}
