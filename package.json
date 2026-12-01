@@ -18,6 +18,8 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@effect/tsgo": "0.74.1",
+    "@tsconfig/node26": "26.0.2",
+    "@tsconfig/strictest": "2.0.9",
     "@types/node": "26.6.11",
     "husky": "9.1.7",
     "knip": "6.49.0",
