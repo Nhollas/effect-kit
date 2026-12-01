@@ -3,7 +3,7 @@ import { DateTime, Duration, Effect, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import Stripe from "stripe";
 
-import { StripeWebhook } from "./stripe.ts";
+import { StripeWebhook } from "./middleware.ts";
 
 const rawSecret = "whsec_test_secret";
 const secret = Redacted.make(rawSecret);

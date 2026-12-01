@@ -1,10 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Redacted } from "effect";
 
-import { GitHubWebhook } from "./github.ts";
+import { GitHubWebhook } from "./middleware.ts";
 
 const docsSecret = Redacted.make("It's a Secret to Everybody");
-const docsBody = "Hello, World!";
+const docsBody = "Hello, World!!";
 const docsSignature = "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17";
 
 const deliveryHeaders = (signature: string) => ({

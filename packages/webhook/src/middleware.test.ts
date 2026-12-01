@@ -10,9 +10,8 @@ import {
 } from "effect/http-api";
 import { TestClock } from "effect/testing";
 
-import { WebhookVerificationError } from "./errors.ts";
-import { GitHubDelivery, GitHubWebhook } from "./github.ts";
-import { StripeDelivery, StripeWebhook } from "./stripe.ts";
+import { GitHubDelivery, GitHubWebhook, WebhookVerificationError } from "./index.ts";
+import { StripeDelivery, StripeWebhook } from "./index.ts";
 
 const Webhooks = HttpApiGroup.make("webhooks")
   .add(
