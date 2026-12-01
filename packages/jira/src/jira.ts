@@ -72,7 +72,7 @@ export class Jira extends Context.Service<
           },
           (effect, key) =>
             Effect.catchIf(effect, hasStatus(404), () => Effect.fail(new IssueNotFound({ key }))),
-          Effect.catchTag(unexpected, toJiraError),
+          Effect.catchTag(unexpectedErrorTags, toJiraError),
         );
 
         const searchIssues = Effect.fn("Jira.searchIssues")(
@@ -91,7 +91,7 @@ export class Jira extends Context.Service<
 
             return issues;
           },
-          Effect.catchTag(unexpected, toJiraError),
+          Effect.catchTag(unexpectedErrorTags, toJiraError),
         );
 
         const transitionIssue = Effect.fn("Jira.transitionIssue")(
@@ -121,7 +121,7 @@ export class Jira extends Context.Service<
           },
           (effect, key) =>
             Effect.catchIf(effect, hasStatus(404), () => Effect.fail(new IssueNotFound({ key }))),
-          Effect.catchTag(unexpected, toJiraError),
+          Effect.catchTag(unexpectedErrorTags, toJiraError),
         );
 
         return Jira.of({ getIssue, searchIssues, transitionIssue });
@@ -132,6 +132,6 @@ export class Jira extends Context.Service<
 const hasStatus = (status: number) => (error: unknown) =>
   HttpClientError.isHttpClientError(error) && error.response?.status === status;
 
-const unexpected = ["HttpClientError", "SchemaError", "TimeoutError"] as const;
+const unexpectedErrorTags = ["HttpClientError", "SchemaError", "TimeoutError"] as const;
 
 const toJiraError = (cause: unknown) => Effect.fail(new JiraError({ cause }));

@@ -71,7 +71,7 @@ export class GitLab extends Context.Service<
             Effect.catchIf(effect, hasStatus(404), () =>
               Effect.fail(new ProjectNotFound({ project })),
             ),
-          Effect.catchTag(unexpected, toGitLabError),
+          Effect.catchTag(unexpectedErrorTags, toGitLabError),
         );
 
         const listOpenMergeRequests = Effect.fn("GitLab.listOpenMergeRequests")(
@@ -94,7 +94,7 @@ export class GitLab extends Context.Service<
 
             return yield* HttpClientResponse.schemaBodyJson(Schema.Array(MergeRequest))(response);
           },
-          Effect.catchTag(unexpected, toGitLabError),
+          Effect.catchTag(unexpectedErrorTags, toGitLabError),
         );
 
         const createMergeRequest = Effect.fn("GitLab.createMergeRequest")(
@@ -126,7 +126,7 @@ export class GitLab extends Context.Service<
                 new MergeRequestAlreadyExists({ project, sourceBranch: params.sourceBranch }),
               ),
             ),
-          Effect.catchTag(unexpected, toGitLabError),
+          Effect.catchTag(unexpectedErrorTags, toGitLabError),
         );
 
         return GitLab.of({
@@ -141,6 +141,6 @@ export class GitLab extends Context.Service<
 const hasStatus = (status: number) => (error: unknown) =>
   HttpClientError.isHttpClientError(error) && error.response?.status === status;
 
-const unexpected = ["HttpClientError", "SchemaError", "TimeoutError"] as const;
+const unexpectedErrorTags = ["HttpClientError", "SchemaError", "TimeoutError"] as const;
 
 const toGitLabError = (cause: unknown) => Effect.fail(new GitLabError({ cause }));

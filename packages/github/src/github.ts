@@ -76,7 +76,7 @@ export class GitHub extends Context.Service<
           },
           (effect, repo) =>
             Effect.catchIf(effect, hasStatus(404), () => Effect.fail(new RepoNotFound({ repo }))),
-          Effect.catchTag(unexpected, toGitHubError),
+          Effect.catchTag(unexpectedErrorTags, toGitHubError),
         );
 
         const listOpenPullRequests = Effect.fn("GitHub.listOpenPullRequests")(
@@ -89,7 +89,7 @@ export class GitHub extends Context.Service<
 
             return yield* HttpClientResponse.schemaBodyJson(Schema.Array(PullRequest))(response);
           },
-          Effect.catchTag(unexpected, toGitHubError),
+          Effect.catchTag(unexpectedErrorTags, toGitHubError),
         );
 
         const createPullRequest = Effect.fn("GitHub.createPullRequest")(
@@ -102,7 +102,7 @@ export class GitHub extends Context.Service<
 
             return yield* HttpClientResponse.schemaBodyJson(PullRequest)(response);
           },
-          Effect.catchTag(unexpected, toGitHubError),
+          Effect.catchTag(unexpectedErrorTags, toGitHubError),
         );
 
         return GitHub.of({ getRepo, listOpenPullRequests, createPullRequest });
@@ -113,6 +113,6 @@ export class GitHub extends Context.Service<
 const hasStatus = (status: number) => (error: unknown) =>
   HttpClientError.isHttpClientError(error) && error.response?.status === status;
 
-const unexpected = ["HttpClientError", "SchemaError", "TimeoutError"] as const;
+const unexpectedErrorTags = ["HttpClientError", "SchemaError", "TimeoutError"] as const;
 
 const toGitHubError = (cause: unknown) => Effect.fail(new GitHubError({ cause }));
