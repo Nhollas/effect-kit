@@ -1,0 +1,17 @@
+{
+  "name": "@abstraction-library/aws-emulator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./global-setup": "./src/global-setup.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@smithy/node-http-handler": "4.14.2",
+    "testcontainers": "12.2.2"
+  }
+}

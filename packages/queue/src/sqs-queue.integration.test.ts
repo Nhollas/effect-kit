@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { SQSService } from "@effect-aws/client-sqs";
 import { Effect } from "effect";
 
-import { SQSEmulated } from "../test-support/aws-emulator.ts";
+import { SQSEmulated } from "../test-support/sqs-emulated.ts";
 import { describeMessageQueue } from "./message-queue.suite.ts";
 import { sqsQueue } from "./sqs-queue.ts";
 

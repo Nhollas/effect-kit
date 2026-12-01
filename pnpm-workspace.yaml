@@ -1,5 +1,6 @@
 packages:
   - "packages/*"
+  - "tooling/*"
 
 saveExact: true
 engineStrict: true

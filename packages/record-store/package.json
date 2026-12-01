@@ -16,7 +16,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@effect/vitest": "catalog:",
-    "@smithy/node-http-handler": "4.14.2"
+    "@abstraction-library/aws-emulator": "workspace:*",
+    "@effect/vitest": "catalog:"
   }
 }

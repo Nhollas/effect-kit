@@ -92,6 +92,6 @@ const JobQueueTest = Layer.mock(JobQueue, {
 [`message-queue.suite.ts`](./src/message-queue.suite.ts) holds `describeMessageQueue`, the behaviour every `MessageQueue` must have. It runs against both implementations:
 
 - [`memory-queue.test.ts`](./src/memory-queue.test.ts): in memory.
-- [`sqs-queue.integration.test.ts`](./src/sqs-queue.integration.test.ts): against [AWS Emulator](https://github.com/aws/aws-emulator), started in Docker by [`aws-emulator.global-setup.ts`](./test-support/aws-emulator.global-setup.ts) from [its Dockerfile](./test-support/aws-emulator/Dockerfile).
+- [`sqs-queue.integration.test.ts`](./src/sqs-queue.integration.test.ts): against [AWS Emulator](https://github.com/aws/aws-emulator), started in Docker by [`@abstraction-library/aws-emulator`](../../tooling/aws-emulator).
 
 The SQS tests need Docker. The first run builds the emulator image (about 1.3 GB).

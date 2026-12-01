@@ -4,7 +4,7 @@ export default defineProject({
   test: {
     name: "record-store",
     include: ["src/**/*.test.ts"],
-    globalSetup: ["../queue/test-support/aws-emulator.global-setup.ts"],
+    globalSetup: ["@abstraction-library/aws-emulator/global-setup"],
     testTimeout: 30_000,
     hookTimeout: 120_000,
   },

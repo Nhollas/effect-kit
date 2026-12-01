@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { GenericContainer, Wait } from "testcontainers";
 import type { TestProject } from "vitest/node";
 
-import "./aws-emulator.ts";
+import "./index.ts";
 
 const IMAGE = "abstraction-library/aws-emulator";
 const PORT = 9297;
@@ -15,11 +15,10 @@ const PORT = 9297;
  * for the test run, and hands its endpoint, credentials and CA to the tests.
  */
 export default async function setup(project: TestProject) {
-  await GenericContainer.fromDockerfile(resolve(import.meta.dirname, "aws-emulator"))
+  await GenericContainer.fromDockerfile(resolve(import.meta.dirname, "../image"))
     .withCache(true)
     .build(IMAGE, { deleteOnExit: false });
 
-  // The emulator writes its credentials and CA here, so mount it from the host.
   const stateDir = await mkdtemp(join(tmpdir(), "aws-emulator-"));
   await chmod(stateDir, 0o777);
 
