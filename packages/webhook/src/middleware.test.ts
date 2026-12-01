@@ -1,5 +1,5 @@
 import { assert, describe, layer } from "@effect/vitest";
-import { Config, ConfigProvider, DateTime, Effect, Layer, Redacted, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
 import { HttpServer } from "effect/http";
 import {
   HttpApi,
@@ -11,7 +11,7 @@ import {
 import { TestClock } from "effect/testing";
 
 import { GitHubDelivery, GitHubWebhook, WebhookVerificationError } from "./index.ts";
-import { StripeDelivery, StripeWebhook } from "./index.ts";
+import { StripeWebhook } from "./index.ts";
 
 const Webhooks = HttpApiGroup.make("webhooks")
   .add(
@@ -27,7 +27,7 @@ const Webhooks = HttpApiGroup.make("webhooks")
   .add(
     HttpApiEndpoint.post("stripe", "/webhooks/stripe", {
       payload: Schema.Struct({ type: Schema.String }),
-      success: Schema.Struct({ type: Schema.String, signedAt: Schema.Finite }),
+      success: Schema.Struct({ type: Schema.String }),
     }).middleware(StripeWebhook),
   );
 
@@ -41,12 +41,7 @@ const WebhooksLive = HttpApiBuilder.group(Api, "webhooks", (handlers) =>
         return { event: delivery.event, deliveryId: delivery.deliveryId, action: payload.action };
       }),
     )
-    .handle("stripe", ({ payload }) =>
-      Effect.gen(function* () {
-        const delivery = yield* StripeDelivery;
-        return { type: payload.type, signedAt: DateTime.toEpochMillis(delivery.timestamp) };
-      }),
-    ),
+    .handle("stripe", ({ payload }) => Effect.succeed({ type: payload.type })),
 );
 
 const secrets = {
@@ -122,14 +117,14 @@ layer(Layer.mergeAll(WebhooksLive.pipe(Layer.provideMerge(Middleware)), HttpServ
     });
 
     describe("StripeWebhook", () => {
-      it.effect("runs the handler with the payload decoded and the delivery provided", () =>
+      it.effect("runs the handler with the payload decoded", () =>
         Effect.gen(function* () {
           yield* TestClock.setTime(1_700_000_000_000);
           const client = yield* makeClient;
 
           const result = yield* client.webhooks.stripe({ payload: { type: "invoice.paid" } });
 
-          assert.deepStrictEqual(result, { type: "invoice.paid", signedAt: 1_700_000_000_000 });
+          assert.deepStrictEqual(result, { type: "invoice.paid" });
         }).pipe(Effect.provide(signedByStripe(secrets.STRIPE_WEBHOOK_SECRET))),
       );
 

@@ -10,7 +10,7 @@ Out of scope, and left to the app:
 
 ## Usage
 
-Attach the middleware to an `HttpApi` endpoint or group. A bad signature gets a 401 before the handler runs; a good one reaches the handler with the payload decoded and the verified delivery headers provided.
+Attach the middleware to an `HttpApi` endpoint or group. A bad signature gets a 401 before the handler runs; a good one reaches the handler with the payload decoded, plus whatever that vendor's middleware provides.
 
 ```ts
 import { GitHubDelivery, GitHubWebhook } from "@kit/webhook";
@@ -40,7 +40,9 @@ const WebhooksLive = HttpApiBuilder.group(Api, "webhooks", (handlers) =>
 | Vendor | Middleware | Provides | Signed header |
 | --- | --- | --- | --- |
 | GitHub | `GitHubWebhook` | `GitHubDelivery`: `event`, `deliveryId` | `X-Hub-Signature-256: sha256=<hex>`, HMAC-SHA256 of the raw body |
-| Stripe | `StripeWebhook` | `StripeDelivery`: `timestamp` | `Stripe-Signature: t=<ts>,v1=<hex>[,v1=...]`, HMAC-SHA256 of `<ts>.<body>` |
+| Stripe | `StripeWebhook` | nothing | `Stripe-Signature: t=<ts>,v1=<hex>[,v1=...]`, HMAC-SHA256 of `<ts>.<body>` |
+
+GitHub signs only the body. `GitHubDelivery` comes from the `X-GitHub-Event` and `X-GitHub-Delivery` headers of a request whose body was verified; the headers themselves are not signed.
 
 Stripe sends the event id and type in the body, not in headers, so they belong in the endpoint's payload schema.
 
@@ -61,12 +63,11 @@ GitHubWebhook.layer({
 
 ### Without HttpApi
 
-`verify` works on raw bytes and headers, for a bare Lambda, an `HttpRouter` route or a test. It returns the verified delivery.
+`verify` works on raw bytes and headers, for a bare Lambda, an `HttpRouter` route or a test. It returns what the middleware would provide.
 
 ```ts
 const delivery = yield * GitHubWebhook.verify({ secret, body: rawBody, headers: event.headers });
-const stripeDelivery =
-  yield * StripeWebhook.verify({ secret, body: rawBody, headers, tolerance: "10 minutes" });
+yield * StripeWebhook.verify({ secret, body: rawBody, headers, tolerance: "10 minutes" });
 ```
 
 Verify the exact bytes the vendor sent. Parsing and re-serialising JSON first changes them.
@@ -106,6 +107,18 @@ it.effect("handles a pull request", () =>
 ```
 
 `StripeWebhook.layerClient({ secret })` signs with the current time from `Clock`.
+
+## Adding a vendor
+
+Vendors sign webhooks in very different ways, so there is no shared vendor interface. What every vendor shares is how it is attached. Add one file, `src/<vendor>.ts`, exporting:
+
+- `<Vendor>Webhook`, an `HttpApiMiddleware` failing with `WebhookVerificationError`.
+- `<Vendor>Webhook.layer({ secret: Config, ... })` for the server.
+- `<Vendor>Webhook.layerClient(...)` that signs test requests.
+- `<Vendor>Webhook.verify` and `<Vendor>Webhook.sign`, shaped by what that vendor sends.
+- A `<Vendor>Delivery` service only if the vendor sends facts outside the body that a handler needs.
+
+Add a `reason` to `WebhookVerificationError` when a vendor fails in a new way.
 
 ### This package's tests
 

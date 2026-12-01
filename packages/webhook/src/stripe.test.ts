@@ -3,7 +3,7 @@ import { DateTime, Duration, Effect, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import Stripe from "stripe";
 
-import { StripeWebhook } from "./middleware.ts";
+import { StripeWebhook } from "./stripe.ts";
 
 const rawSecret = "whsec_test_secret";
 const secret = Redacted.make(rawSecret);
@@ -31,13 +31,11 @@ describe("StripeWebhook.verify", () => {
     Effect.gen(function* () {
       yield* atSignedAt();
 
-      const delivery = yield* StripeWebhook.verify({
+      yield* StripeWebhook.verify({
         secret,
         body,
         headers: { "Stripe-Signature": stripeHeader() },
       });
-
-      assert.strictEqual(DateTime.toEpochMillis(delivery.timestamp), signedAtSeconds * 1000);
     }),
   );
 
