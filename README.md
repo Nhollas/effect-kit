@@ -12,8 +12,13 @@ Small, tested abstractions built on [Effect](https://effect.website) v4.
 ## Scripts
 
 ```bash
-pnpm install
-pnpm test        # vitest, all packages
-pnpm typecheck   # tsc per package
-pnpm lint        # biome
+pnpm install       # pnpm and Node come from devEngines; patches tsc and oxlint with Effect's rules
+pnpm check         # everything below
+pnpm format        # oxfmt
+pnpm lint          # oxlint, type-aware, with Effect's recommended rules
+pnpm knip          # unused files, exports and dependencies
+pnpm typecheck     # tsc (TypeScript 7) per package
+pnpm test          # vitest, all packages
 ```
+
+Git hooks (husky): `commit-msg` runs commitlint (Conventional Commits), `pre-commit` runs knip and lint-staged, `pre-push` runs `pnpm check`.

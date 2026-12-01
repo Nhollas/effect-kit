@@ -1,22 +1,22 @@
 {
-	"name": "@abstraction-library/queue",
-	"version": "0.0.0",
-	"private": true,
-	"type": "module",
-	"exports": {
-		".": "./src/index.ts"
-	},
-	"scripts": {
-		"typecheck": "tsc --noEmit"
-	},
-	"dependencies": {
-		"@aws-sdk/client-sqs": "^3.1181.0",
-		"@effect-aws/client-sqs": "^2.0.0",
-		"effect": "catalog:"
-	},
-	"devDependencies": {
-		"@effect/vitest": "catalog:",
-		"@smithy/node-http-handler": "^4.14.2",
-		"testcontainers": "^12.2.2"
-	}
+  "name": "@abstraction-library/queue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sqs": "3.1181.0",
+    "@effect-aws/client-sqs": "2.0.0",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@smithy/node-http-handler": "4.14.2",
+    "testcontainers": "12.2.2"
+  }
 }

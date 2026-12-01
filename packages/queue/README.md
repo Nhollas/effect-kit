@@ -12,20 +12,22 @@ import { Context, Layer, Schema } from "effect";
 
 const Job = Schema.Struct({ id: Schema.String, createdAt: Schema.Date });
 
-export class JobQueue extends Context.Service<JobQueue, MessageQueue<typeof Job.Type>>()("app/JobQueue") {
-	static readonly layerSqs = (queueUrl: string) =>
-		Layer.effect(JobQueue, sqsQueue({ queueUrl, schema: Job }));
-	static readonly layerMemory = Layer.effect(JobQueue, memoryQueue({ schema: Job }));
+export class JobQueue extends Context.Service<JobQueue, MessageQueue<typeof Job.Type>>()(
+  "app/JobQueue",
+) {
+  static readonly layerSqs = (queueUrl: string) =>
+    Layer.effect(JobQueue, sqsQueue({ queueUrl, schema: Job }));
+  static readonly layerMemory = Layer.effect(JobQueue, memoryQueue({ schema: Job }));
 }
 ```
 
 App code sees no AWS:
 
 ```ts
-const jobs = yield* JobQueue;
-yield* jobs.send({ id: "job-1", createdAt: new Date() });
+const jobs = yield * JobQueue;
+yield * jobs.send({ id: "job-1", createdAt: new Date() });
 
-yield* jobs.process((job) => runJob(job), { concurrency: 4 });
+yield * jobs.process((job) => runJob(job), { concurrency: 4 });
 ```
 
 The composition root provides SQS:
@@ -33,7 +35,9 @@ The composition root provides SQS:
 ```ts
 import { SQSService } from "@effect-aws/client-sqs";
 
-const Live = JobQueue.layerSqs(queueUrl).pipe(Layer.provide(SQSService.layer({ region: "eu-west-2" })));
+const Live = JobQueue.layerSqs(queueUrl).pipe(
+  Layer.provide(SQSService.layer({ region: "eu-west-2" })),
+);
 ```
 
 ## Delivery
@@ -59,12 +63,12 @@ To run the real send-and-process flow without AWS, provide `layerMemory`. It pas
 
 ```ts
 it.effect("runs a sent job", () =>
-	Effect.gen(function* () {
-		const jobs = yield* JobQueue;
-		yield* jobs.process(runJob).pipe(Effect.forkScoped);
-		yield* jobs.send({ id: "job-1", createdAt: new Date() });
-		// assert on what runJob did
-	}).pipe(Effect.provide(JobQueue.layerMemory)),
+  Effect.gen(function* () {
+    const jobs = yield* JobQueue;
+    yield* jobs.process(runJob).pipe(Effect.forkScoped);
+    yield* jobs.send({ id: "job-1", createdAt: new Date() });
+    // assert on what runJob did
+  }).pipe(Effect.provide(JobQueue.layerMemory)),
 );
 ```
 
@@ -73,7 +77,10 @@ To check what code sent, mock the service. `Layer.mock` takes only the methods t
 ```ts
 const sent: Array<Job> = [];
 const JobQueueTest = Layer.mock(JobQueue, {
-	send: (job) => Effect.sync(() => { sent.push(job); }),
+  send: (job) =>
+    Effect.sync(() => {
+      sent.push(job);
+    }),
 });
 ```
 

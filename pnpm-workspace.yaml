@@ -1,6 +1,14 @@
 packages:
   - "packages/*"
 
+saveExact: true
+engineStrict: true
+
 catalog:
-  effect: ^4.1.7
-  "@effect/vitest": ^4.1.7
+  effect: 4.1.7
+  "@effect/vitest": 4.1.7
+
+allowBuilds:
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

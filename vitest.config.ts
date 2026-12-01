@@ -1,8 +1,8 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-	test: {
-		silent: "passed-only",
-		projects: ["packages/*"],
-	},
+  test: {
+    silent: "passed-only",
+    projects: ["packages/*"],
+  },
 });

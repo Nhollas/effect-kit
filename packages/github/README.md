@@ -9,10 +9,12 @@ import { GitHub } from "@abstraction-library/github";
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-const Live = GitHub.layer({ token: Redacted.make(token) }).pipe(Layer.provide(FetchHttpClient.layer));
+const Live = GitHub.layer({ token: Redacted.make(token) }).pipe(
+  Layer.provide(FetchHttpClient.layer),
+);
 
-const github = yield* GitHub;
-const repo = yield* github.getRepo("acme/app");
+const github = yield * GitHub;
+const repo = yield * github.getRepo("acme/app");
 ```
 
 ## Errors
@@ -30,13 +32,13 @@ App code depends on `GitHub`, so a test swaps the layer. `Layer.mock` takes only
 import { GitHub, PullRequest, Repo, RepoNotFound } from "@abstraction-library/github";
 
 const GitHubTest = Layer.mock(GitHub, {
-	getRepo: () => Effect.succeed(new Repo({ default_branch: "main" })),
-	createPullRequest: () =>
-		Effect.succeed(new PullRequest({ number: 1, html_url: "https://github.com/acme/app/pull/1" })),
+  getRepo: () => Effect.succeed(new Repo({ default_branch: "main" })),
+  createPullRequest: () =>
+    Effect.succeed(new PullRequest({ number: 1, html_url: "https://github.com/acme/app/pull/1" })),
 });
 
 const RepoMissing = Layer.mock(GitHub, {
-	getRepo: (repo) => Effect.fail(new RepoNotFound({ repo })),
+  getRepo: (repo) => Effect.fail(new RepoNotFound({ repo })),
 });
 ```
 

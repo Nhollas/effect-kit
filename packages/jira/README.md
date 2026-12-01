@@ -9,12 +9,14 @@ import { Jira } from "@abstraction-library/jira";
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-const Live = Jira.layer({ host: "https://acme.atlassian.net", email, apiToken: Redacted.make(apiToken) }).pipe(
-	Layer.provide(FetchHttpClient.layer),
-);
+const Live = Jira.layer({
+  host: "https://acme.atlassian.net",
+  email,
+  apiToken: Redacted.make(apiToken),
+}).pipe(Layer.provide(FetchHttpClient.layer));
 
-const jira = yield* Jira;
-yield* jira.transitionIssue("APP-1", "In Progress");
+const jira = yield * Jira;
+yield * jira.transitionIssue("APP-1", "In Progress");
 ```
 
 ## Errors
@@ -33,16 +35,16 @@ App code depends on `Jira`, so a test swaps the layer. `Layer.mock` takes only t
 import { Issue, Jira, TransitionNotFound } from "@abstraction-library/jira";
 
 const JiraTest = Layer.mock(Jira, {
-	getIssue: (key) =>
-		Effect.succeed(
-			new Issue({ key, fields: { summary: "Fix login", labels: [], status: { name: "To Do" } } }),
-		),
-	transitionIssue: () => Effect.void,
+  getIssue: (key) =>
+    Effect.succeed(
+      new Issue({ key, fields: { summary: "Fix login", labels: [], status: { name: "To Do" } } }),
+    ),
+  transitionIssue: () => Effect.void,
 });
 
 const CannotTransition = Layer.mock(Jira, {
-	transitionIssue: (key, toStatus) =>
-		Effect.fail(new TransitionNotFound({ key, toStatus, available: ["Done"] })),
+  transitionIssue: (key, toStatus) =>
+    Effect.fail(new TransitionNotFound({ key, toStatus, available: ["Done"] })),
 });
 ```
 
