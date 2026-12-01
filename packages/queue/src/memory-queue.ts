@@ -34,9 +34,7 @@ export const memoryQueue = Effect.fnUntraced(function* <A, I>(options: {
       codec.decode(envelope.body).pipe(
         Effect.flatMap(handler),
         withConsumerSpan(destination, { traceparent: envelope.traceparent }),
-        Effect.onExit((exit) =>
-          exit._tag === "Success" ? Effect.void : Queue.offer(queue, envelope),
-        ),
+        Effect.onError(() => Queue.offer(queue, envelope)),
         Effect.catchCause((cause) => Effect.logWarning("message handler did not succeed", cause)),
       );
 

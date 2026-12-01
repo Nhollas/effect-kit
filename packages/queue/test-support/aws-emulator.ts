@@ -5,7 +5,7 @@ import { SQSService } from "@effect-aws/client-sqs";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { inject } from "vitest";
 
-export type AwsEmulator = {
+type AwsEmulator = {
   readonly endpoint: string;
   readonly region: string;
   readonly accessKeyId: string;
@@ -21,21 +21,18 @@ declare module "vitest" {
 }
 
 /** An `SQSService` pointed at the emulator started by the global setup. */
-export const SQSEmulated = () => {
+export const SQSEmulated = SQSService.baseLayer(() => {
   const emulator = inject("awsEmulator");
-  return SQSService.baseLayer(
-    () =>
-      new SQSClient({
-        endpoint: emulator.endpoint,
-        region: emulator.region,
-        credentials: {
-          accessKeyId: emulator.accessKeyId,
-          secretAccessKey: emulator.secretAccessKey,
-        },
-        disableHostPrefix: true,
-        requestHandler: new NodeHttpHandler({
-          httpsAgent: new Agent({ ca: emulator.ca }),
-        }),
-      }),
-  );
-};
+  return new SQSClient({
+    endpoint: emulator.endpoint,
+    region: emulator.region,
+    credentials: {
+      accessKeyId: emulator.accessKeyId,
+      secretAccessKey: emulator.secretAccessKey,
+    },
+    disableHostPrefix: true,
+    requestHandler: new NodeHttpHandler({
+      httpsAgent: new Agent({ ca: emulator.ca }),
+    }),
+  });
+});

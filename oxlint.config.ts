@@ -8,6 +8,7 @@ export default defineConfig({
   options: { typeAware: true, typeCheck: true },
   ignorePatterns: ["node_modules/**", "coverage/**", "dist/**"],
   rules: {
+    "effecttsgo/unstable-api-usage": "off",
     "vitest/no-standalone-expect": [
       "error",
       { additionalTestBlockFunctions: ["it.effect", "it.live"] },

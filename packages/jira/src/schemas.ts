@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export class Issue extends Schema.Class<Issue>("Issue")({
+export class Issue extends Schema.Class<Issue, { readonly brand: unique symbol }>("Issue")({
   key: Schema.String,
   fields: Schema.Struct({
     summary: Schema.String,

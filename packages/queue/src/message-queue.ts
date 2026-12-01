@@ -16,6 +16,9 @@ export interface MessageQueue<A> {
 }
 
 /** The queue itself failed: unreachable, misconfigured, or rejected a request. */
-export class QueueError extends Schema.TaggedError<QueueError>()("QueueError", {
-  cause: Schema.Defect(),
-}) {}
+export class QueueError extends Schema.TaggedError<QueueError, { readonly brand: unique symbol }>()(
+  "QueueError",
+  {
+    cause: Schema.Defect(),
+  },
+) {}

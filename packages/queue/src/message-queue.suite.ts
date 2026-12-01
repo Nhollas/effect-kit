@@ -1,5 +1,6 @@
 import { describe, expect, layer } from "@effect/vitest";
 import {
+  Data,
   Deferred,
   Duration,
   Effect,
@@ -20,7 +21,7 @@ export type DescribeMessageQueueOptions<R, E> = {
   /** Creates a new, empty queue for one test. */
   readonly makeQueue: <A, I>(
     schema: Schema.Codec<A, I>,
-  ) => Effect.Effect<MessageQueue<A>, unknown, R | Scope.Scope>;
+  ) => Effect.Effect<MessageQueue<A>, never, R | Scope.Scope>;
   /**
    * How long a message whose handler failed takes to come back. For SQS this
    * is the queue's visibility timeout; for an in-memory queue, about zero.
@@ -39,6 +40,8 @@ const job = (id: string): Job => ({
   createdAt: new Date("2026-11-30T12:00:00.000Z"),
 });
 
+class HandlerFailed extends Data.TaggedError("HandlerFailed") {}
+
 /** One call of the handler, as `recordDeliveries` saw it. */
 type Delivery = {
   readonly message: Job;
@@ -54,7 +57,7 @@ type Delivery = {
  */
 const recordDeliveries = Effect.fnUntraced(function* (
   queue: MessageQueue<Job>,
-  handler: (delivery: Delivery) => Effect.Effect<void, unknown> = () => Effect.void,
+  handler: (delivery: Delivery) => Effect.Effect<void, HandlerFailed> = () => Effect.void,
   processOptions?: { readonly concurrency?: number },
 ) {
   const recorded = yield* Ref.make<ReadonlyArray<Delivery>>([]);
@@ -90,9 +93,7 @@ const recordDeliveries = Effect.fnUntraced(function* (
 });
 
 const layerOptions = {
-  // Real queues deliver in real time.
   excludeTestServices: true,
-  // Each test makes its own queue, and the SQS tests mostly wait on timeouts.
   concurrent: true,
 };
 
@@ -150,7 +151,7 @@ export const describeMessageQueue = <R, E>(options: DescribeMessageQueueOptions<
         Effect.gen(function* () {
           const queue = yield* options.makeQueue(Job);
           const deliveries = yield* recordDeliveries(queue, ({ attempt }) =>
-            attempt === 1 ? Effect.fail("boom") : Effect.void,
+            attempt === 1 ? Effect.fail(new HandlerFailed()) : Effect.void,
           );
 
           yield* queue.send(job("job-1"));

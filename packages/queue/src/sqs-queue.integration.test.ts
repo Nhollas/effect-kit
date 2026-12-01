@@ -11,7 +11,7 @@ const VISIBILITY_TIMEOUT_SECONDS = 2;
 
 describeMessageQueue({
   name: "sqsQueue (AWS Emulator)",
-  layer: SQSEmulated(),
+  layer: SQSEmulated,
   makeQueue: (schema) =>
     Effect.gen(function* () {
       const sqs = yield* SQSService;
@@ -25,6 +25,6 @@ describeMessageQueue({
         schema,
         waitTimeSeconds: 1,
       });
-    }),
+    }).pipe(Effect.orDie),
   redeliveryDelay: `${VISIBILITY_TIMEOUT_SECONDS} seconds`,
 });
