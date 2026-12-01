@@ -51,13 +51,37 @@ Both queues emit the same two spans through Effect, named after the [OpenTelemet
 - The trace context travels as a W3C `traceparent` message attribute, so `process` is a child of `send` and one trace runs from sender to handler. A message without one (e.g. sent by another system) starts a new trace.
 - Failed handling is logged at warning level with its cause.
 
-## Tests
+## Testing
 
-[`message-queue-contract.ts`](./src/testing/message-queue-contract.ts) is what every `MessageQueue` must do. It runs against both implementations:
+App code depends on the app's own queue service (`JobQueue` above), so a test swaps the layer.
+
+To run the real send-and-process flow without AWS, provide `layerMemory`. It passes the same suite as SQS, so code that works against it works against SQS:
+
+```ts
+it.effect("runs a sent job", () =>
+	Effect.gen(function* () {
+		const jobs = yield* JobQueue;
+		yield* jobs.process(runJob).pipe(Effect.forkScoped);
+		yield* jobs.send({ id: "job-1", createdAt: new Date() });
+		// assert on what runJob did
+	}).pipe(Effect.provide(JobQueue.layerMemory)),
+);
+```
+
+To check what code sent, mock the service. `Layer.mock` takes only the methods the test needs; calling one left out fails the test:
+
+```ts
+const sent: Array<Job> = [];
+const JobQueueTest = Layer.mock(JobQueue, {
+	send: (job) => Effect.sync(() => { sent.push(job); }),
+});
+```
+
+### This package's tests
+
+[`message-queue.suite.ts`](./src/message-queue.suite.ts) holds `describeMessageQueue`, the behaviour every `MessageQueue` must have. It runs against both implementations:
 
 - [`memory-queue.test.ts`](./src/memory-queue.test.ts): in memory.
 - [`sqs-queue.integration.test.ts`](./src/sqs-queue.integration.test.ts): against [AWS Emulator](https://github.com/aws/aws-emulator), started in Docker by [`aws-emulator.global-setup.ts`](./test-support/aws-emulator.global-setup.ts) from [its Dockerfile](./test-support/aws-emulator/Dockerfile).
-
-Because the in-memory queue passes the same contract as SQS, tests of app code can use `layerMemory` and trust it.
 
 The SQS tests need Docker. The first run builds the emulator image (about 1.3 GB).

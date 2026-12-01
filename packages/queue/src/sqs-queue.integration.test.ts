@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import { SQSService } from "@effect-aws/client-sqs";
 import { Effect } from "effect";
 import { SQSEmulated } from "../test-support/aws-emulator.ts";
+import { describeMessageQueue } from "./message-queue.suite.ts";
 import { sqsQueue } from "./sqs-queue.ts";
-import { messageQueueContract } from "./testing/message-queue-contract.ts";
 
 const VISIBILITY_TIMEOUT_SECONDS = 2;
 
-messageQueueContract({
+describeMessageQueue({
 	name: "sqsQueue (AWS Emulator)",
 	layer: SQSEmulated(),
 	makeQueue: (schema) =>

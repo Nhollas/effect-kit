@@ -10,9 +10,9 @@ import {
 	type Scope,
 	type Tracer,
 } from "effect";
-import type { MessageQueue } from "../message-queue.ts";
+import type { MessageQueue } from "./message-queue.ts";
 
-export type MessageQueueContractOptions<R, E> = {
+export type DescribeMessageQueueOptions<R, E> = {
 	readonly name: string;
 	/** Services `makeQueue` needs, built once for the whole suite. */
 	readonly layer: Layer.Layer<R, E>;
@@ -94,8 +94,8 @@ const recordDeliveries = Effect.fnUntraced(function* (
  * What every `MessageQueue` must do. Run it against each implementation so
  * that tests using the in-memory queue can trust it behaves like the real one.
  */
-export const messageQueueContract = <R, E>(
-	options: MessageQueueContractOptions<R, E>,
+export const describeMessageQueue = <R, E>(
+	options: DescribeMessageQueueOptions<R, E>,
 ) =>
 	// Live clock: real queues deliver in real time.
 	layer(options.layer, { excludeTestServices: true })(options.name, (it) => {
