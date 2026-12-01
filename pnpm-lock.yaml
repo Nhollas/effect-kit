@@ -212,6 +212,9 @@ importers:
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.7
       husky:
         specifier: 9.1.7
         version: 9.1.7
