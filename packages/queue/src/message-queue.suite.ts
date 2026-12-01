@@ -1,6 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
 import {
-  Data,
   Deferred,
   Duration,
   Effect,
@@ -40,7 +39,10 @@ const job = (id: string): Job => ({
   createdAt: new Date("2026-11-30T12:00:00.000Z"),
 });
 
-class HandlerFailed extends Data.TaggedError("HandlerFailed") {}
+class HandlerFailed extends Schema.TaggedError<HandlerFailed, { readonly brand: unique symbol }>()(
+  "HandlerFailed",
+  {},
+) {}
 
 /** One call of the handler, as `recordDeliveries` saw it. */
 type Delivery = {
@@ -63,22 +65,18 @@ const recordDeliveries = Effect.fnUntraced(function* (
   const recorded = yield* Ref.make<ReadonlyArray<Delivery>>([]);
   const unread = yield* Queue.unbounded<Delivery>();
 
-  yield* queue
-    .process(
-      (message) =>
-        Effect.gen(function* () {
-          const span = yield* Effect.orDie(Effect.currentSpan);
-          const delivery = yield* Ref.modify(recorded, (all) => {
-            const attempt = all.filter((d) => d.message.id === message.id).length + 1;
-            const delivery = { message, attempt, span };
-            return [delivery, [...all, delivery]];
-          });
-          yield* Queue.offer(unread, delivery);
-          yield* handler(delivery);
-        }),
-      processOptions,
-    )
-    .pipe(Effect.forkScoped);
+  const record = Effect.fnUntraced(function* (message: Job) {
+    const span = yield* Effect.orDie(Effect.currentSpan);
+    const delivery = yield* Ref.modify(recorded, (all) => {
+      const attempt = all.filter((d) => d.message.id === message.id).length + 1;
+      const delivery = { message, attempt, span };
+      return [delivery, [...all, delivery]];
+    });
+    yield* Queue.offer(unread, delivery);
+    yield* handler(delivery);
+  });
+
+  yield* queue.process(record, processOptions).pipe(Effect.forkScoped);
 
   return {
     /** Waits for the next delivery, failing the test after 10 seconds. */

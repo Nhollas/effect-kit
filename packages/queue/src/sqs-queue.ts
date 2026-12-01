@@ -4,7 +4,7 @@ import { Effect, type Schema } from "effect";
 
 import { messageCodec } from "./message-codec.ts";
 import { type MessageQueue, QueueError } from "./message-queue.ts";
-import { type Destination, withConsumerSpan, withProducerSpan } from "./telemetry.ts";
+import { consumerSpan, currentTraceparent, type Destination, producerSpan } from "./telemetry.ts";
 
 export type SqsQueueOptions<A, I> = {
   readonly queueUrl: string;
@@ -22,59 +22,57 @@ export const sqsQueue = Effect.fnUntraced(function* <A, I>(options: SqsQueueOpti
     name: QueueUrl.split("/").pop() ?? QueueUrl,
   };
 
-  const send = (message: A) =>
-    withProducerSpan(destination, (traceparent) =>
-      codec.encode(message).pipe(
-        Effect.flatMap((body) =>
-          sqs.sendMessage({
-            QueueUrl,
-            MessageBody: body,
-            MessageAttributes: {
-              traceparent: { DataType: "String", StringValue: traceparent },
-            },
-          }),
-        ),
-        Effect.asVoid,
-        Effect.mapError((cause) => new QueueError({ cause })),
-      ),
-    );
+  const send = Effect.fn("MessageQueue.send", producerSpan(destination))(
+    function* (message: A) {
+      const traceparent = yield* currentTraceparent;
+      const body = yield* codec.encode(message);
+      yield* sqs.sendMessage({
+        QueueUrl,
+        MessageBody: body,
+        MessageAttributes: {
+          traceparent: { DataType: "String", StringValue: traceparent },
+        },
+      });
+    },
+    Effect.mapError((cause) => new QueueError({ cause })),
+  );
 
   const process = <E, R>(
     handler: (message: A) => Effect.Effect<void, E, R>,
     processOptions?: { readonly concurrency?: number },
   ) => {
-    const handleOne = (message: Message) =>
-      codec.decode(message.Body).pipe(
-        Effect.flatMap(handler),
-        Effect.andThen(sqs.deleteMessage({ QueueUrl, ReceiptHandle: message.ReceiptHandle })),
-        withConsumerSpan(destination, {
+    const handleOne = Effect.fnUntraced(
+      function* (message: Message) {
+        const decoded = yield* codec.decode(message.Body);
+        yield* handler(decoded);
+        yield* sqs.deleteMessage({ QueueUrl, ReceiptHandle: message.ReceiptHandle });
+      },
+      Effect.withSpan("MessageQueue.process", (message: Message) =>
+        consumerSpan(destination, {
           messageId: message.MessageId,
           traceparent: message.MessageAttributes?.["traceparent"]?.StringValue,
         }),
-        Effect.catchCause((cause) => Effect.logWarning("message handler did not succeed", cause)),
-      );
+      ),
+      Effect.catchCause((cause) => Effect.logWarning("message handler did not succeed", cause)),
+    );
 
-    // Each worker receives one message at a time, so a slow handler never
-    // holds other messages in flight while their visibility timeout runs.
-    const worker = sqs
-      .receiveMessage({
+    const receiveAndHandle = Effect.gen(function* () {
+      const received = yield* sqs.receiveMessage({
         QueueUrl,
         MaxNumberOfMessages: 1,
         MessageAttributeNames: ["traceparent"],
         WaitTimeSeconds: options.waitTimeSeconds ?? 20,
-      })
-      .pipe(
-        Effect.mapError((cause) => new QueueError({ cause })),
-        Effect.flatMap((received) =>
-          Effect.forEach(received.Messages ?? [], handleOne, { discard: true }),
-        ),
-        Effect.forever,
-      );
+      });
+      yield* Effect.forEach(received.Messages ?? [], handleOne, { discard: true });
+    }).pipe(Effect.mapError((cause) => new QueueError({ cause })));
 
-    return Effect.all(
-      Array.from({ length: processOptions?.concurrency ?? 1 }, () => worker),
-      { concurrency: "unbounded" },
-    ).pipe(Effect.flatMap(() => Effect.never));
+    const worker = Effect.forever(receiveAndHandle);
+
+    return Effect.gen(function* () {
+      const workers = Array.from({ length: processOptions?.concurrency ?? 1 }, () => worker);
+      yield* Effect.all(workers, { concurrency: "unbounded" });
+      return yield* Effect.never;
+    });
   };
 
   return { send, process } satisfies MessageQueue<A>;

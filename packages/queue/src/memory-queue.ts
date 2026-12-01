@@ -2,7 +2,7 @@ import { Effect, Queue, type Schema } from "effect";
 
 import { messageCodec } from "./message-codec.ts";
 import { type MessageQueue, QueueError } from "./message-queue.ts";
-import { type Destination, withConsumerSpan, withProducerSpan } from "./telemetry.ts";
+import { consumerSpan, currentTraceparent, type Destination, producerSpan } from "./telemetry.ts";
 
 type Envelope = { readonly body: string; readonly traceparent: string };
 
@@ -12,40 +12,49 @@ export const memoryQueue = Effect.fnUntraced(function* <A, I>(options: {
 }) {
   const codec = messageCodec(options.schema);
   const queue = yield* Queue.unbounded<Envelope>();
+  yield* Effect.addFinalizer(() => Queue.shutdown(queue));
   const destination: Destination = {
     system: "memory",
     name: "memory",
   };
 
-  const send = (message: A) =>
-    withProducerSpan(destination, (traceparent) =>
-      codec.encode(message).pipe(
-        Effect.flatMap((body) => Queue.offer(queue, { body, traceparent })),
-        Effect.asVoid,
-        Effect.mapError((cause) => new QueueError({ cause })),
-      ),
-    );
+  const send = Effect.fn("MessageQueue.send", producerSpan(destination))(
+    function* (message: A) {
+      const traceparent = yield* currentTraceparent;
+      const body = yield* codec.encode(message);
+      yield* Queue.offer(queue, { body, traceparent });
+    },
+    Effect.mapError((cause) => new QueueError({ cause })),
+  );
 
   const process = <E, R>(
     handler: (message: A) => Effect.Effect<void, E, R>,
     processOptions?: { readonly concurrency?: number },
   ) => {
-    const handleOne = (envelope: Envelope) =>
-      codec.decode(envelope.body).pipe(
-        Effect.flatMap(handler),
-        withConsumerSpan(destination, { traceparent: envelope.traceparent }),
-        Effect.onError(() => Queue.offer(queue, envelope)),
-        Effect.catchCause((cause) => Effect.logWarning("message handler did not succeed", cause)),
-      );
-
-    const worker = Queue.take(queue).pipe(Effect.flatMap(handleOne), Effect.forever);
-
-    return Effect.all(
-      Array.from({ length: processOptions?.concurrency ?? 1 }, () => worker),
-      {
-        concurrency: "unbounded",
+    const handleOne = Effect.fnUntraced(
+      function* (envelope: Envelope) {
+        const message = yield* codec.decode(envelope.body);
+        yield* handler(message);
       },
-    ).pipe(Effect.flatMap(() => Effect.never));
+      Effect.withSpan("MessageQueue.process", (envelope: Envelope) =>
+        consumerSpan(destination, { traceparent: envelope.traceparent }),
+      ),
+      (handled, envelope) => Effect.onError(handled, () => Queue.offer(queue, envelope)),
+      Effect.catchCause((cause) => Effect.logWarning("message handler did not succeed", cause)),
+    );
+
+    const takeAndHandle = Effect.gen(function* () {
+      const envelope = yield* Queue.take(queue);
+      yield* handleOne(envelope);
+    });
+
+    const worker = Effect.forever(takeAndHandle);
+
+    return Effect.gen(function* () {
+      const workers = Array.from({ length: processOptions?.concurrency ?? 1 }, () => worker);
+      yield* Effect.all(workers, { concurrency: "unbounded" });
+      return yield* Effect.never;
+    });
   };
 
   return { send, process } satisfies MessageQueue<A>;

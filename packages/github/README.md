@@ -13,8 +13,10 @@ const Live = GitHub.layer({ token: Redacted.make(token) }).pipe(
   Layer.provide(FetchHttpClient.layer),
 );
 
-const github = yield * GitHub;
-const repo = yield * github.getRepo("acme/app");
+const program = Effect.gen(function* () {
+  const github = yield* GitHub;
+  return yield* github.getRepo("acme/app");
+}).pipe(Effect.provide(Live));
 ```
 
 ## Errors

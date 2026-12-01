@@ -13,8 +13,10 @@ const Live = GitLab.layer({ token: Redacted.make(token), host: "https://gitlab.e
   Layer.provide(FetchHttpClient.layer),
 );
 
-const gitlab = yield * GitLab;
-const project = yield * gitlab.getProject("acme/app");
+const program = Effect.gen(function* () {
+  const gitlab = yield* GitLab;
+  return yield* gitlab.getProject("acme/app");
+}).pipe(Effect.provide(Live));
 ```
 
 `host` defaults to gitlab.com.

@@ -1,5 +1,11 @@
 import { Context, Duration, Effect, flow, Layer, Redacted, Schedule, Schema } from "effect";
-import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
+import {
+  HttpBody,
+  HttpClient,
+  HttpClientError,
+  HttpClientRequest,
+  HttpClientResponse,
+} from "effect/http";
 
 import { GitLabError, MergeRequestAlreadyExists, ProjectNotFound } from "./errors.ts";
 import { MergeRequest, Project } from "./schemas.ts";
@@ -43,6 +49,7 @@ export class GitLab extends Context.Service<
               HttpClientRequest.acceptJson,
             ),
           ),
+          HttpClient.filterStatusOk,
           HttpClient.retryTransient({
             times: 2,
             schedule: Schedule.exponential(Duration.seconds(1)),
@@ -50,73 +57,71 @@ export class GitLab extends Context.Service<
           HttpClient.transformResponse(Effect.timeout(Duration.seconds(30))),
         );
 
-        // GitLab takes a project's full path ("group/sub/project") as one URL-encoded segment.
-        const projectUrl = (project: string) => `/projects/${encodeURIComponent(project)}`;
+        const projectUrl = (fullPath: string) => `/projects/${encodeURIComponent(fullPath)}`;
 
-        const getProject = Effect.fn("GitLab.getProject")(function* (project: string) {
-          yield* Effect.annotateCurrentSpan({ "gitlab.project": project });
-          const response = yield* client.get(projectUrl(project));
-          return yield* HttpClientResponse.matchStatus(response, {
-            "2xx": (res) => HttpClientResponse.schemaBodyJson(Project)(res),
-            404: () => Effect.fail(new ProjectNotFound({ project })),
-            orElse: unexpectedStatus,
-          });
-        }, Effect.catchTags(unexpected));
-
-        const listOpenMergeRequests = Effect.fn("GitLab.listOpenMergeRequests")(function* (
-          project: string,
-          params: {
-            readonly sourceBranch: string;
-            readonly targetBranch: string;
+        const getProject = Effect.fn("GitLab.getProject")(
+          function* (project: string) {
+            yield* Effect.annotateCurrentSpan({ "gitlab.project": project });
+            const response = yield* client.get(projectUrl(project));
+            return yield* HttpClientResponse.schemaBodyJson(Project)(response);
           },
-        ) {
-          yield* Effect.annotateCurrentSpan({ "gitlab.project": project });
-          const response = yield* client.get(`${projectUrl(project)}/merge_requests`, {
-            urlParams: {
-              source_branch: params.sourceBranch,
-              target_branch: params.targetBranch,
-              state: "opened",
+          (effect, project) =>
+            Effect.catchIf(effect, hasStatus(404), () =>
+              Effect.fail(new ProjectNotFound({ project })),
+            ),
+          Effect.catchTag(unexpected, toGitLabError),
+        );
+
+        const listOpenMergeRequests = Effect.fn("GitLab.listOpenMergeRequests")(
+          function* (
+            project: string,
+            params: {
+              readonly sourceBranch: string;
+              readonly targetBranch: string;
             },
-          });
-          return yield* HttpClientResponse.matchStatus(response, {
-            "2xx": (res) => HttpClientResponse.schemaBodyJson(Schema.Array(MergeRequest))(res),
-            orElse: unexpectedStatus,
-          });
-        }, Effect.catchTags(unexpected));
-
-        const createMergeRequest = Effect.fn("GitLab.createMergeRequest")(function* (
-          project: string,
-          params: {
-            readonly title: string;
-            readonly description: string;
-            readonly sourceBranch: string;
-            readonly targetBranch: string;
+          ) {
+            yield* Effect.annotateCurrentSpan({ "gitlab.project": project });
+            const response = yield* client.get(`${projectUrl(project)}/merge_requests`, {
+              urlParams: {
+                source_branch: params.sourceBranch,
+                target_branch: params.targetBranch,
+                state: "opened",
+              },
+            });
+            return yield* HttpClientResponse.schemaBodyJson(Schema.Array(MergeRequest))(response);
           },
-        ) {
-          yield* Effect.annotateCurrentSpan({ "gitlab.project": project });
-          const response = yield* HttpClientRequest.post(
-            `${projectUrl(project)}/merge_requests`,
-          ).pipe(
-            HttpClientRequest.bodyJsonUnsafe({
-              title: params.title,
-              description: params.description,
-              source_branch: params.sourceBranch,
-              target_branch: params.targetBranch,
-            }),
-            client.execute,
-          );
-          return yield* HttpClientResponse.matchStatus(response, {
-            "2xx": (res) => HttpClientResponse.schemaBodyJson(MergeRequest)(res),
-            409: () =>
+          Effect.catchTag(unexpected, toGitLabError),
+        );
+
+        const createMergeRequest = Effect.fn("GitLab.createMergeRequest")(
+          function* (
+            project: string,
+            params: {
+              readonly title: string;
+              readonly description: string;
+              readonly sourceBranch: string;
+              readonly targetBranch: string;
+            },
+          ) {
+            yield* Effect.annotateCurrentSpan({ "gitlab.project": project });
+            const response = yield* client.post(`${projectUrl(project)}/merge_requests`, {
+              body: HttpBody.jsonUnsafe({
+                title: params.title,
+                description: params.description,
+                source_branch: params.sourceBranch,
+                target_branch: params.targetBranch,
+              }),
+            });
+            return yield* HttpClientResponse.schemaBodyJson(MergeRequest)(response);
+          },
+          (effect, project, params) =>
+            Effect.catchIf(effect, hasStatus(409), () =>
               Effect.fail(
-                new MergeRequestAlreadyExists({
-                  project,
-                  sourceBranch: params.sourceBranch,
-                }),
+                new MergeRequestAlreadyExists({ project, sourceBranch: params.sourceBranch }),
               ),
-            orElse: unexpectedStatus,
-          });
-        }, Effect.catchTags(unexpected));
+            ),
+          Effect.catchTag(unexpected, toGitLabError),
+        );
 
         return GitLab.of({
           getProject,
@@ -127,20 +132,9 @@ export class GitLab extends Context.Service<
     );
 }
 
-const unexpectedStatus = (response: HttpClientResponse.HttpClientResponse) =>
-  Effect.fail(
-    new HttpClientError.HttpClientError({
-      reason: new HttpClientError.StatusCodeError({
-        request: response.request,
-        response,
-      }),
-    }),
-  );
+const hasStatus = (status: number) => (error: unknown) =>
+  HttpClientError.isHttpClientError(error) && error.response?.status === status;
+
+const unexpected = ["HttpClientError", "SchemaError", "TimeoutError"] as const;
 
 const toGitLabError = (cause: unknown) => Effect.fail(new GitLabError({ cause }));
-
-const unexpected = {
-  HttpClientError: toGitLabError,
-  SchemaError: toGitLabError,
-  TimeoutError: toGitLabError,
-} as const;

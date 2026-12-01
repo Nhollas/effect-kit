@@ -1,5 +1,11 @@
 import { Context, Duration, Effect, flow, Layer, type Redacted, Schedule, Schema } from "effect";
-import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
+import {
+  HttpBody,
+  HttpClient,
+  HttpClientError,
+  HttpClientRequest,
+  HttpClientResponse,
+} from "effect/http";
 
 import { GitHubError, RepoNotFound } from "./errors.ts";
 import { PullRequest, Repo } from "./schemas.ts";
@@ -7,6 +13,18 @@ import { PullRequest, Repo } from "./schemas.ts";
 export type GitHubOptions = {
   readonly token: Redacted.Redacted;
   readonly baseUrl?: string;
+};
+
+export type PullRequestQuery = {
+  readonly head: string;
+  readonly base: string;
+};
+
+export type NewPullRequest = {
+  readonly title: string;
+  readonly body: string;
+  readonly head: string;
+  readonly base: string;
 };
 
 export const GITHUB_API = "https://api.github.com";
@@ -17,16 +35,11 @@ export class GitHub extends Context.Service<
     getRepo(repo: string): Effect.Effect<Repo, RepoNotFound | GitHubError>;
     listOpenPullRequests(
       repo: string,
-      params: { readonly head: string; readonly base: string },
+      query: PullRequestQuery,
     ): Effect.Effect<ReadonlyArray<PullRequest>, GitHubError>;
     createPullRequest(
       repo: string,
-      params: {
-        readonly title: string;
-        readonly body: string;
-        readonly head: string;
-        readonly base: string;
-      },
+      pullRequest: NewPullRequest,
     ): Effect.Effect<PullRequest, GitHubError>;
   }
 >()("@abstraction-library/github/GitHub") {
@@ -45,6 +58,7 @@ export class GitHub extends Context.Service<
               }),
             ),
           ),
+          HttpClient.filterStatusOk,
           HttpClient.retryTransient({
             times: 2,
             schedule: Schedule.exponential(Duration.seconds(1)),
@@ -52,73 +66,47 @@ export class GitHub extends Context.Service<
           HttpClient.transformResponse(Effect.timeout(Duration.seconds(30))),
         );
 
-        const getRepo = Effect.fn("GitHub.getRepo")(function* (repo: string) {
-          yield* Effect.annotateCurrentSpan({ "github.repo": repo });
-          const response = yield* client.get(`/repos/${repo}`);
-          return yield* HttpClientResponse.matchStatus(response, {
-            "2xx": (res) => HttpClientResponse.schemaBodyJson(Repo)(res),
-            404: () => Effect.fail(new RepoNotFound({ repo })),
-            orElse: unexpectedStatus,
-          });
-        }, Effect.catchTags(unexpected));
-
-        const listOpenPullRequests = Effect.fn("GitHub.listOpenPullRequests")(function* (
-          repo: string,
-          params: { readonly head: string; readonly base: string },
-        ) {
-          yield* Effect.annotateCurrentSpan({ "github.repo": repo });
-          const response = yield* client.get(`/repos/${repo}/pulls`, {
-            urlParams: {
-              head: params.head,
-              base: params.base,
-              state: "open",
-            },
-          });
-          return yield* HttpClientResponse.matchStatus(response, {
-            "2xx": (res) => HttpClientResponse.schemaBodyJson(Schema.Array(PullRequest))(res),
-            orElse: unexpectedStatus,
-          });
-        }, Effect.catchTags(unexpected));
-
-        const createPullRequest = Effect.fn("GitHub.createPullRequest")(function* (
-          repo: string,
-          params: {
-            readonly title: string;
-            readonly body: string;
-            readonly head: string;
-            readonly base: string;
+        const getRepo = Effect.fn("GitHub.getRepo")(
+          function* (repo: string) {
+            yield* Effect.annotateCurrentSpan({ "github.repo": repo });
+            const response = yield* client.get(`/repos/${repo}`);
+            return yield* HttpClientResponse.schemaBodyJson(Repo)(response);
           },
-        ) {
-          yield* Effect.annotateCurrentSpan({ "github.repo": repo });
-          const response = yield* HttpClientRequest.post(`/repos/${repo}/pulls`).pipe(
-            HttpClientRequest.bodyJsonUnsafe(params),
-            client.execute,
-          );
-          return yield* HttpClientResponse.matchStatus(response, {
-            "2xx": (res) => HttpClientResponse.schemaBodyJson(PullRequest)(res),
-            orElse: unexpectedStatus,
-          });
-        }, Effect.catchTags(unexpected));
+          (effect, repo) =>
+            Effect.catchIf(effect, hasStatus(404), () => Effect.fail(new RepoNotFound({ repo }))),
+          Effect.catchTag(unexpected, toGitHubError),
+        );
+
+        const listOpenPullRequests = Effect.fn("GitHub.listOpenPullRequests")(
+          function* (repo: string, query: PullRequestQuery) {
+            yield* Effect.annotateCurrentSpan({ "github.repo": repo });
+            const response = yield* client.get(`/repos/${repo}/pulls`, {
+              urlParams: { head: query.head, base: query.base, state: "open" },
+            });
+            return yield* HttpClientResponse.schemaBodyJson(Schema.Array(PullRequest))(response);
+          },
+          Effect.catchTag(unexpected, toGitHubError),
+        );
+
+        const createPullRequest = Effect.fn("GitHub.createPullRequest")(
+          function* (repo: string, pullRequest: NewPullRequest) {
+            yield* Effect.annotateCurrentSpan({ "github.repo": repo });
+            const response = yield* client.post(`/repos/${repo}/pulls`, {
+              body: HttpBody.jsonUnsafe(pullRequest),
+            });
+            return yield* HttpClientResponse.schemaBodyJson(PullRequest)(response);
+          },
+          Effect.catchTag(unexpected, toGitHubError),
+        );
 
         return GitHub.of({ getRepo, listOpenPullRequests, createPullRequest });
       }),
     );
 }
 
-const unexpectedStatus = (response: HttpClientResponse.HttpClientResponse) =>
-  Effect.fail(
-    new HttpClientError.HttpClientError({
-      reason: new HttpClientError.StatusCodeError({
-        request: response.request,
-        response,
-      }),
-    }),
-  );
+const hasStatus = (status: number) => (error: unknown) =>
+  HttpClientError.isHttpClientError(error) && error.response?.status === status;
+
+const unexpected = ["HttpClientError", "SchemaError", "TimeoutError"] as const;
 
 const toGitHubError = (cause: unknown) => Effect.fail(new GitHubError({ cause }));
-
-const unexpected = {
-  HttpClientError: toGitHubError,
-  SchemaError: toGitHubError,
-  TimeoutError: toGitHubError,
-} as const;

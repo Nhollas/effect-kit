@@ -15,8 +15,10 @@ const Live = Jira.layer({
   apiToken: Redacted.make(apiToken),
 }).pipe(Layer.provide(FetchHttpClient.layer));
 
-const jira = yield * Jira;
-yield * jira.transitionIssue("APP-1", "In Progress");
+const program = Effect.gen(function* () {
+  const jira = yield* Jira;
+  yield* jira.transitionIssue("APP-1", "In Progress");
+}).pipe(Effect.provide(Live));
 ```
 
 ## Errors

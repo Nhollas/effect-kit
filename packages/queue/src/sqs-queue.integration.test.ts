@@ -12,19 +12,14 @@ const VISIBILITY_TIMEOUT_SECONDS = 2;
 describeMessageQueue({
   name: "sqsQueue (AWS Emulator)",
   layer: SQSEmulated,
-  makeQueue: (schema) =>
-    Effect.gen(function* () {
-      const sqs = yield* SQSService;
-      const { QueueUrl } = yield* sqs.createQueue({
-        QueueName: `test-${randomUUID()}`,
-        Attributes: { VisibilityTimeout: String(VISIBILITY_TIMEOUT_SECONDS) },
-      });
-      if (!QueueUrl) return yield* Effect.die("CreateQueue returned no QueueUrl");
-      return yield* sqsQueue({
-        queueUrl: QueueUrl,
-        schema,
-        waitTimeSeconds: 1,
-      });
-    }).pipe(Effect.orDie),
+  makeQueue: Effect.fnUntraced(function* (schema) {
+    const sqs = yield* SQSService;
+    const { QueueUrl } = yield* sqs.createQueue({
+      QueueName: `test-${randomUUID()}`,
+      Attributes: { VisibilityTimeout: String(VISIBILITY_TIMEOUT_SECONDS) },
+    });
+    const queueUrl = yield* Effect.fromNullishOr(QueueUrl);
+    return yield* sqsQueue({ queueUrl, schema, waitTimeSeconds: 1 });
+  }, Effect.orDie),
   redeliveryDelay: `${VISIBILITY_TIMEOUT_SECONDS} seconds`,
 });

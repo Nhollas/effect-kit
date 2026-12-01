@@ -1,11 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { describe, expect, layer } from "@effect/vitest";
+import { assert, describe, layer } from "@effect/vitest";
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { HttpResponse, http } from "msw";
 
 import { server } from "../test-support/msw.ts";
+import { IssueNotFound, TransitionNotFound } from "./errors.ts";
 import { Jira } from "./jira.ts";
 
 const HOST = "https://acme.atlassian.test";
@@ -44,8 +45,8 @@ layer(TestLayer)("Jira", (it) => {
         const jira = yield* Jira;
         const result = yield* jira.getIssue("PROJ-1");
 
-        expect(result.key).toBe("PROJ-1");
-        expect(result.fields.status.name).toBe("To Do");
+        assert.strictEqual(result.key, "PROJ-1");
+        assert.strictEqual(result.fields.status.name, "To Do");
       }),
     );
 
@@ -64,7 +65,7 @@ layer(TestLayer)("Jira", (it) => {
         const jira = yield* Jira;
         const result = yield* jira.getIssue("PROJ-1");
 
-        expect(result.key).toBe("PROJ-1");
+        assert.strictEqual(result.key, "PROJ-1");
       }),
     );
 
@@ -75,7 +76,8 @@ layer(TestLayer)("Jira", (it) => {
         const jira = yield* Jira;
         const error = yield* jira.getIssue("PROJ-404").pipe(Effect.flip);
 
-        expect(error).toMatchObject({ _tag: "IssueNotFound", key: "PROJ-404" });
+        assert.instanceOf(error, IssueNotFound);
+        assert.strictEqual(error.key, "PROJ-404");
       }),
     );
   });
@@ -104,7 +106,10 @@ layer(TestLayer)("Jira", (it) => {
           maxResults: 10,
         });
 
-        expect(issues.map((i) => i.key)).toEqual(["PROJ-1", "PROJ-2"]);
+        assert.deepStrictEqual(
+          issues.map((i) => i.key),
+          ["PROJ-1", "PROJ-2"],
+        );
       }),
     );
   });
@@ -136,7 +141,7 @@ layer(TestLayer)("Jira", (it) => {
         const jira = yield* Jira;
         const result = yield* jira.transitionIssue("PROJ-42", "in review");
 
-        expect(result).toBeUndefined();
+        assert.isUndefined(result);
       }),
     );
 
@@ -147,12 +152,10 @@ layer(TestLayer)("Jira", (it) => {
         const jira = yield* Jira;
         const error = yield* jira.transitionIssue("PROJ-42", "Done").pipe(Effect.flip);
 
-        expect(error).toMatchObject({
-          _tag: "TransitionNotFound",
-          key: "PROJ-42",
-          toStatus: "Done",
-          available: ["In Progress", "In Review"],
-        });
+        assert.instanceOf(error, TransitionNotFound);
+        assert.strictEqual(error.key, "PROJ-42");
+        assert.strictEqual(error.toStatus, "Done");
+        assert.deepStrictEqual(error.available, ["In Progress", "In Review"]);
       }),
     );
 
@@ -165,7 +168,8 @@ layer(TestLayer)("Jira", (it) => {
         const jira = yield* Jira;
         const error = yield* jira.transitionIssue("PROJ-404", "Done").pipe(Effect.flip);
 
-        expect(error._tag).toBe("IssueNotFound");
+        assert.instanceOf(error, IssueNotFound);
+        assert.strictEqual(error.key, "PROJ-404");
       }),
     );
   });

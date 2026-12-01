@@ -15,41 +15,35 @@ export type Delivery = {
   readonly traceparent?: string | undefined;
 };
 
-/**
- * Runs `send` inside a producer span, giving it that span's trace context to
- * put on the message.
- */
-export const withProducerSpan = <A, E, R>(
-  destination: Destination,
-  send: (traceparent: string) => Effect.Effect<A, E, R>,
-): Effect.Effect<A, E, R> =>
-  Effect.orDie(Effect.currentSpan).pipe(
-    Effect.flatMap((span) => send(traceparentOf(span))),
-    Effect.withSpan("MessageQueue.send", {
-      kind: "producer",
-      attributes: attributesOf(destination, "send"),
-    }),
-  );
+export const producerSpan = (destination: Destination): Tracer.SpanOptionsNoTrace => ({
+  kind: "producer",
+  attributes: attributesOf(destination, "send"),
+});
 
-/** Runs `handle` inside a consumer span that continues the sender's trace. */
-export const withConsumerSpan =
-  (destination: Destination, delivery: Delivery) =>
-  <E, R>(handle: Effect.Effect<void, E, R>): Effect.Effect<void, E, R> =>
-    handle.pipe(
-      Effect.withSpan("MessageQueue.process", {
-        kind: "consumer",
-        attributes: {
-          ...attributesOf(destination, "process"),
-          ...(delivery.messageId ? { "messaging.message.id": delivery.messageId } : {}),
-        },
-        // Without the sender's context, start a new trace rather than
-        // hanging every message off the long-running worker.
-        ...Option.match(senderOf(delivery), {
-          onNone: () => ({ root: true }),
-          onSome: (parent) => ({ parent }),
-        }),
-      }),
-    );
+/**
+ * A consumer span that continues the sender's trace, or starts a new one when
+ * the message carries no trace context.
+ */
+export const consumerSpan = (
+  destination: Destination,
+  delivery: Delivery,
+): Tracer.SpanOptionsNoTrace => ({
+  kind: "consumer",
+  attributes: {
+    ...attributesOf(destination, "process"),
+    ...(delivery.messageId ? { "messaging.message.id": delivery.messageId } : {}),
+  },
+  ...Option.match(senderOf(delivery), {
+    onNone: () => ({ root: true }),
+    onSome: (parent) => ({ parent }),
+  }),
+});
+
+/** The current span's W3C trace context, to put on an outgoing message. */
+export const currentTraceparent: Effect.Effect<string> = Effect.currentSpan.pipe(
+  Effect.map((span) => HttpTraceContext.toHeaders(span)["traceparent"] ?? ""),
+  Effect.orDie,
+);
 
 const attributesOf = (destination: Destination, operation: string) => ({
   "messaging.system": destination.system,
@@ -57,9 +51,6 @@ const attributesOf = (destination: Destination, operation: string) => ({
   "messaging.operation.name": operation,
   "messaging.operation.type": operation,
 });
-
-const traceparentOf = (span: Tracer.Span): string =>
-  HttpTraceContext.toHeaders(span)["traceparent"] ?? "";
 
 const senderOf = (delivery: Delivery) =>
   Option.fromNullishOr(delivery.traceparent).pipe(

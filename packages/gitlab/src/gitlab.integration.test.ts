@@ -1,12 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { describe, expect, layer } from "@effect/vitest";
+import { assert, describe, layer } from "@effect/vitest";
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { HttpResponse, http } from "msw";
 
 import { server } from "../test-support/msw.ts";
+import { MergeRequestAlreadyExists, ProjectNotFound } from "./errors.ts";
 import { GitLab } from "./gitlab.ts";
+import { MergeRequest } from "./schemas.ts";
 
 const HOST = "https://gitlab.example.test";
 const API = `${HOST}/api/v4`;
@@ -34,7 +36,7 @@ layer(TestLayer)("GitLab", (it) => {
         const gitlab = yield* GitLab;
         const project = yield* gitlab.getProject(PROJECT);
 
-        expect(project.default_branch).toBe("develop");
+        assert.strictEqual(project.default_branch, "develop");
       }),
     );
 
@@ -52,7 +54,7 @@ layer(TestLayer)("GitLab", (it) => {
         const gitlab = yield* GitLab;
         const project = yield* gitlab.getProject(PROJECT);
 
-        expect(project.default_branch).toBe("main");
+        assert.strictEqual(project.default_branch, "main");
       }),
     );
 
@@ -67,10 +69,8 @@ layer(TestLayer)("GitLab", (it) => {
         const gitlab = yield* GitLab;
         const error = yield* gitlab.getProject(PROJECT).pipe(Effect.flip);
 
-        expect(error).toMatchObject({
-          _tag: "ProjectNotFound",
-          project: PROJECT,
-        });
+        assert.instanceOf(error, ProjectNotFound);
+        assert.strictEqual(error.project, PROJECT);
       }),
     );
   });
@@ -100,7 +100,9 @@ layer(TestLayer)("GitLab", (it) => {
           targetBranch: "main",
         });
 
-        expect(mrs).toEqual([{ iid: 3, web_url: `${HOST}/${PROJECT}/-/merge_requests/3` }]);
+        assert.deepStrictEqual(mrs, [
+          new MergeRequest({ iid: 3, web_url: `${HOST}/${PROJECT}/-/merge_requests/3` }),
+        ]);
       }),
     );
   });
@@ -136,10 +138,10 @@ layer(TestLayer)("GitLab", (it) => {
         const gitlab = yield* GitLab;
         const mr = yield* gitlab.createMergeRequest(PROJECT, params);
 
-        expect(mr).toEqual({
-          iid: 5,
-          web_url: `${HOST}/${PROJECT}/-/merge_requests/5`,
-        });
+        assert.deepStrictEqual(
+          mr,
+          new MergeRequest({ iid: 5, web_url: `${HOST}/${PROJECT}/-/merge_requests/5` }),
+        );
       }),
     );
 
@@ -159,11 +161,9 @@ layer(TestLayer)("GitLab", (it) => {
         const gitlab = yield* GitLab;
         const error = yield* gitlab.createMergeRequest(PROJECT, params).pipe(Effect.flip);
 
-        expect(error).toMatchObject({
-          _tag: "MergeRequestAlreadyExists",
-          project: PROJECT,
-          sourceBranch: "agent/issue-1",
-        });
+        assert.instanceOf(error, MergeRequestAlreadyExists);
+        assert.strictEqual(error.project, PROJECT);
+        assert.strictEqual(error.sourceBranch, "agent/issue-1");
       }),
     );
   });

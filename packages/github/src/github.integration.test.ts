@@ -1,12 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { describe, expect, layer } from "@effect/vitest";
+import { assert, describe, layer } from "@effect/vitest";
 import { Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { HttpResponse, http } from "msw";
 
 import { server } from "../test-support/msw.ts";
+import { GitHubError, RepoNotFound } from "./errors.ts";
 import { GITHUB_API, GitHub } from "./github.ts";
+import { PullRequest } from "./schemas.ts";
 
 const REPO = "test-owner/test-repo";
 
@@ -27,7 +29,7 @@ layer(TestLayer)("GitHub", (it) => {
         const github = yield* GitHub;
         const repo = yield* github.getRepo(REPO);
 
-        expect(repo.default_branch).toBe("develop");
+        assert.strictEqual(repo.default_branch, "develop");
       }),
     );
 
@@ -50,7 +52,7 @@ layer(TestLayer)("GitHub", (it) => {
         const github = yield* GitHub;
         const repo = yield* github.getRepo(REPO);
 
-        expect(repo.default_branch).toBe("main");
+        assert.strictEqual(repo.default_branch, "main");
       }),
     );
 
@@ -65,7 +67,7 @@ layer(TestLayer)("GitHub", (it) => {
         const github = yield* GitHub;
         const error = yield* github.getRepo(REPO).pipe(Effect.flip);
 
-        expect(error).toMatchObject({ _tag: "RepoNotFound", repo: REPO });
+        assert.deepStrictEqual(error, new RepoNotFound({ repo: REPO }));
       }),
     );
 
@@ -78,7 +80,7 @@ layer(TestLayer)("GitHub", (it) => {
         const github = yield* GitHub;
         const error = yield* github.getRepo(REPO).pipe(Effect.flip);
 
-        expect(error._tag).toBe("GitHubError");
+        assert.instanceOf(error, GitHubError);
       }),
     );
 
@@ -91,7 +93,7 @@ layer(TestLayer)("GitHub", (it) => {
         const github = yield* GitHub;
         const error = yield* github.getRepo(REPO).pipe(Effect.flip);
 
-        expect(error._tag).toBe("GitHubError");
+        assert.instanceOf(error, GitHubError);
       }),
     );
   });
@@ -121,7 +123,9 @@ layer(TestLayer)("GitHub", (it) => {
           base: "main",
         });
 
-        expect(pulls).toEqual([{ number: 3, html_url: `https://github.com/${REPO}/pull/3` }]);
+        assert.deepStrictEqual(pulls, [
+          new PullRequest({ number: 3, html_url: `https://github.com/${REPO}/pull/3` }),
+        ]);
       }),
     );
   });
@@ -150,10 +154,10 @@ layer(TestLayer)("GitHub", (it) => {
         const github = yield* GitHub;
         const pr = yield* github.createPullRequest(REPO, params);
 
-        expect(pr).toEqual({
-          number: 5,
-          html_url: `https://github.com/${REPO}/pull/5`,
-        });
+        assert.deepStrictEqual(
+          pr,
+          new PullRequest({ number: 5, html_url: `https://github.com/${REPO}/pull/5` }),
+        );
       }),
     );
   });

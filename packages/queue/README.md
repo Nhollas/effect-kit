@@ -24,10 +24,12 @@ export class JobQueue extends Context.Service<JobQueue, MessageQueue<typeof Job.
 App code sees no AWS:
 
 ```ts
-const jobs = yield * JobQueue;
-yield * jobs.send({ id: "job-1", createdAt: new Date() });
+const program = Effect.gen(function* () {
+  const jobs = yield* JobQueue;
+  yield* jobs.send({ id: "job-1", createdAt: new Date() });
 
-yield * jobs.process((job) => runJob(job), { concurrency: 4 });
+  yield* jobs.process((job) => runJob(job), { concurrency: 4 });
+});
 ```
 
 The composition root provides SQS:
@@ -44,6 +46,7 @@ const Live = JobQueue.layerSqs(queueUrl).pipe(
 
 - At least once: a message can reach a handler more than once, so make handlers idempotent.
 - A message is deleted when its handler succeeds.
+- On SQS each worker (one per unit of `concurrency`) receives one message at a time, so a slow handler never holds other messages in flight while their visibility timeout runs.
 - When the handler fails, dies or is interrupted, the message stays and comes back: after the queue's visibility timeout on SQS, straight away in memory. Set up a dead-letter queue in SQS so a message that never succeeds stops coming back.
 - Messages are JSON, encoded and decoded with the queue's schema. A body that doesn't decode is logged and left for the dead-letter queue.
 
